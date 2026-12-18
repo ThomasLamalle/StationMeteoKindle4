@@ -121,6 +121,19 @@ pub fn stock_ui(on: bool, log: &Logger) {
     }
 }
 
+/// The power manager's state ("active", "screenSaver", …).
+pub fn power_state() -> String {
+    sh("lipc-get-prop com.lab126.powerd state", 5 * SEC).1
+}
+
+/// True while the PC has the USB drive (it is then unmounted on the Kindle).
+pub fn usb_drive_mode() -> bool {
+    !fs::read_to_string("/proc/mounts").is_ok_and(|m| {
+        m.lines()
+            .any(|l| l.split_whitespace().nth(1) == Some("/mnt/us"))
+    })
+}
+
 // ---- Battery ----
 
 pub fn parse_percent(s: &str) -> Option<u8> {
@@ -238,14 +251,32 @@ impl Keys {
             .collect()
     }
 
-    /// Blocks until key `code` has been held down for `hold` (the normal UI keeps receiving the keys too).
-    pub fn wait_hold(&mut self, code: u16, hold: Duration) {
+    /// Waits until key `code` is held down for `hold`, or `stop()` (checked every `every`) says so.
+    /// Returns the reason and how many key events were seen.
+    pub fn wait_hold_or(
+        &mut self,
+        code: u16,
+        hold: Duration,
+        every: Duration,
+        mut stop: impl FnMut() -> bool,
+    ) -> (&'static str, usize) {
         let mut down: Option<Instant> = None;
+        let mut seen = 0;
+        let mut last_check = Instant::now();
         loop {
             if down.is_some_and(|t| t.elapsed() >= hold) {
-                return;
+                return ("key held", seen);
+            }
+            if last_check.elapsed() >= every {
+                last_check = Instant::now();
+                if stop() {
+                    return ("normal UI went to sleep", seen);
+                }
             }
             for (t, c, v) in self.read_raw(200) {
+                if t == 1 {
+                    seen += 1;
+                }
                 if t == 1 && c == code {
                     down = if v == 0 {
                         None

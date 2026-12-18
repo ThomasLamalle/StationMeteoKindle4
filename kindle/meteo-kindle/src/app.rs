@@ -179,6 +179,39 @@ impl App {
         }
     }
 
+    /// Normal Kindle UI until it goes to sleep (Power pressed, or idle), or the Keyboard key is held 3 s.
+    fn pause(&mut self) {
+        self.log.line("pause: normal Kindle UI");
+        device::clear_alarm();
+        device::show_text(20, "Press Power to come back to the weather.");
+        device::stock_ui(true, &self.log);
+        let log = &self.log;
+        let mut last = String::new();
+        let mut was_active = false;
+        let (why, keys) = self.keys.wait_hold_or(
+            device::KEYBOARD,
+            Duration::from_secs(3),
+            Duration::from_secs(3),
+            || {
+                let s = device::power_state();
+                if s != last {
+                    log.line(&format!("powerd state: {s}"));
+                    last = s.clone();
+                }
+                let l = s.to_lowercase();
+                was_active |= l.contains("active");
+                was_active
+                    && (l.contains("screensaver") || l.contains("suspend"))
+                    && !device::usb_drive_mode()
+            },
+        );
+        self.log.line(&format!(
+            "resume: {why} ({keys} key events seen while paused)"
+        ));
+        device::stock_ui(false, &self.log);
+        self.next_alarm = None;
+    }
+
     /// Runs forever. The Keyboard key pauses it (normal Kindle UI) until the Keyboard key is held 3 s.
     pub fn run(&mut self) {
         device::stock_ui(false, &self.log);
@@ -194,16 +227,7 @@ impl App {
                 // Power button: buttons work until idle, Back or the next refresh.
                 self.show(false, false);
                 if self.session() == Key::Quit {
-                    self.log
-                        .line("pause: normal Kindle UI until the Keyboard key is held 3 s");
-                    device::clear_alarm();
-                    device::show_text(20, "Hold the Keyboard key 3 s to come back.");
-                    device::stock_ui(true, &self.log);
-                    self.keys
-                        .wait_hold(device::KEYBOARD, Duration::from_secs(3));
-                    self.log.line("resume: back to the weather");
-                    device::stock_ui(false, &self.log);
-                    self.next_alarm = None;
+                    self.pause();
                     continue;
                 }
                 self.page = 0;

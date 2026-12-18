@@ -129,13 +129,14 @@ fn status_line(c: &mut Canvas, f: &Fonts, w: &Weather, st: &Status, page: usize,
     }
     if first.1 {
         c.pill(x - first_w, base - 22.0, first_w, 30.0, 0);
+        c.pill(x - first_w + 3.0, base - 19.0, first_w - 6.0, 24.0, 255);
         c.text(
             &f.b,
             size,
             x - first_w / 2.0,
             base,
             &first.0,
-            255,
+            0,
             Align::Center,
         );
     } else {
@@ -293,19 +294,20 @@ fn no_data(c: &mut Canvas, f: &Fonts, what: &str) {
 
 fn now_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
     let n = &w.now;
-    c.fill_rect(0.0, 0.0, 280.0, 500.0, 0);
-    c.text(&f.b, 22.0, 22.0, 40.0, &st.place, 255, Align::Left);
-    icons::draw(c, n.code, n.is_day, 140.0, 140.0, 120.0, 255, 0);
+    // Black on white only: some pixels of this screen stay white and show through black areas.
+    c.fill_rect(282.0, 16.0, 3.0, 468.0, 0);
+    c.text(&f.b, 22.0, 22.0, 40.0, &st.place, 0, Align::Left);
+    icons::draw(c, n.code, n.is_day, 140.0, 140.0, 120.0, 0, 255);
     let t = deg(n.temp);
     let size = (140.0 * 250.0 / Canvas::text_width(&f.k, 140.0, &t)).min(140.0);
-    c.text(&f.k, size, 140.0, 345.0, &t, 255, Align::Center);
+    c.text(&f.k, size, 140.0, 345.0, &t, 0, Align::Center);
     c.text(
         &f.sb,
         28.0,
         140.0,
         400.0,
         describe(n.code),
-        255,
+        0,
         Align::Center,
     );
     c.text(
@@ -314,7 +316,7 @@ fn now_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
         140.0,
         436.0,
         &format!("feels like {}", deg(n.feels_like)),
-        LIGHT,
+        GREY,
         Align::Center,
     );
     status_line(c, f, w, st, 0, 300.0);

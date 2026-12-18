@@ -14,7 +14,7 @@
 | Home | refresh now ("updating…" in the corner) |
 | Back | back to sleep now |
 | **Keyboard** | **normal Kindle back** (the weather pauses) |
-| **Keyboard held 3 s** (in the normal Kindle) | **back to the weather** (a restart works too) |
+| **Power** (in the normal Kindle) | **back to the weather**: when the normal Kindle goes to sleep (Power, or left alone ~10 min), the weather comes back. Not while plugged in as a USB drive. Holding Keyboard 3 s did not work on 2026-12-18 (kept, logged for diagnosis) |
 | no press for 60 s | back to page 1, sleep |
 
 ## Way out
