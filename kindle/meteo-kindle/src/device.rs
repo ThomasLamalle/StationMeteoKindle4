@@ -151,6 +151,8 @@ pub enum Key {
     Quit,
 }
 
+pub const KEYBOARD: u16 = 29;
+
 /// Key codes measured on this Kindle (spike run 1).
 pub fn key_action(code: u16) -> Option<Key> {
     match code {
@@ -196,7 +198,8 @@ impl Keys {
         Keys(files)
     }
 
-    fn read_all(&mut self, timeout_ms: i32) -> Vec<Key> {
+    /// Raw events (type, code, value) that arrive within `timeout_ms`.
+    fn read_raw(&mut self, timeout_ms: i32) -> Vec<(u16, u16, i32)> {
         let mut fds: Vec<libc::pollfd> = self
             .0
             .iter()
@@ -208,12 +211,12 @@ impl Keys {
             .collect();
         // SAFETY: fds is a valid array of pollfd for the duration of the call.
         let n = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout_ms) };
-        let mut keys = Vec::new();
+        let mut events = Vec::new();
         if n <= 0 {
             if n < 0 {
                 std::thread::sleep(Duration::from_millis(200));
             }
-            return keys;
+            return events;
         }
         for (pfd, f) in fds.iter().zip(self.0.iter_mut()) {
             if pfd.revents & libc::POLLIN == 0 {
@@ -221,15 +224,37 @@ impl Keys {
             }
             let mut buf = [0u8; 16 * 32];
             if let Ok(r) = f.read(&mut buf) {
-                keys.extend(
-                    parse_events(&buf[..r])
-                        .into_iter()
-                        .filter(|(t, _, v)| *t == 1 && *v == 1)
-                        .filter_map(|(_, c, _)| key_action(c)),
-                );
+                events.extend(parse_events(&buf[..r]));
             }
         }
-        keys
+        events
+    }
+
+    fn read_all(&mut self, timeout_ms: i32) -> Vec<Key> {
+        self.read_raw(timeout_ms)
+            .into_iter()
+            .filter(|(t, _, v)| *t == 1 && *v == 1)
+            .filter_map(|(_, c, _)| key_action(c))
+            .collect()
+    }
+
+    /// Blocks until key `code` has been held down for `hold` (the normal UI keeps receiving the keys too).
+    pub fn wait_hold(&mut self, code: u16, hold: Duration) {
+        let mut down: Option<Instant> = None;
+        loop {
+            if down.is_some_and(|t| t.elapsed() >= hold) {
+                return;
+            }
+            for (t, c, v) in self.read_raw(200) {
+                if t == 1 && c == code {
+                    down = if v == 0 {
+                        None
+                    } else {
+                        down.or(Some(Instant::now()))
+                    };
+                }
+            }
+        }
     }
 
     /// Forgets presses made before now (e.g. the one that woke the Kindle).
@@ -378,6 +403,11 @@ pub fn sync_clock(log: &Logger) -> bool {
 }
 
 // ---- Suspend ----
+
+/// Cancels the RTC alarm (so it does not wake the Kindle while the normal UI is in use).
+pub fn clear_alarm() {
+    let _ = fs::write("/sys/class/rtc/rtc1/wakealarm", "0");
+}
 
 /// Sets the RTC alarm `secs` from now and suspends to RAM. Returns when woken (alarm or power button).
 pub fn suspend_for(secs: i64) -> Result<(), String> {

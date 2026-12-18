@@ -13,7 +13,8 @@
 | Page buttons (side edges) | next / previous page (long = next, short = previous); 5-way left/right too |
 | Home | refresh now ("updating…" in the corner) |
 | Back | back to sleep now |
-| **Keyboard** | **stop the weather display, normal Kindle back** (until the next restart) |
+| **Keyboard** | **normal Kindle back** (the weather pauses) |
+| **Keyboard held 3 s** (in the normal Kindle) | **back to the weather** (a restart works too) |
 | no press for 60 s | back to page 1, sleep |
 
 ## Way out

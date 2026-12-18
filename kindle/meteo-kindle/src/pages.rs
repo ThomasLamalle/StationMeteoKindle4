@@ -508,7 +508,8 @@ fn meteogram(c: &mut Canvas, w: &Weather, f: &Fonts, hrs: &[&Hour], z: &Zoom) {
             );
         }
     } else {
-        for i in (0..n.saturating_sub(3)).filter(|&i| local(hrs[i].ts, off).hour.is_multiple_of(3)) {
+        for i in (0..n.saturating_sub(3)).filter(|&i| local(hrs[i].ts, off).hour.is_multiple_of(3))
+        {
             let h = hrs[i + 1];
             icons::draw(
                 c,

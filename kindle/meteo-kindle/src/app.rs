@@ -179,7 +179,7 @@ impl App {
         }
     }
 
-    /// Runs until the Keyboard key is pressed.
+    /// Runs forever. The Keyboard key pauses it (normal Kindle UI) until the Keyboard key is held 3 s.
     pub fn run(&mut self) {
         device::stock_ui(false, &self.log);
         loop {
@@ -194,10 +194,17 @@ impl App {
                 // Power button: buttons work until idle, Back or the next refresh.
                 self.show(false, false);
                 if self.session() == Key::Quit {
-                    self.log.line("quit: back to the normal Kindle UI");
-                    device::show_text(20, "Weather display stopped until next restart.");
+                    self.log
+                        .line("pause: normal Kindle UI until the Keyboard key is held 3 s");
+                    device::clear_alarm();
+                    device::show_text(20, "Hold the Keyboard key 3 s to come back.");
                     device::stock_ui(true, &self.log);
-                    return;
+                    self.keys
+                        .wait_hold(device::KEYBOARD, Duration::from_secs(3));
+                    self.log.line("resume: back to the weather");
+                    device::stock_ui(false, &self.log);
+                    self.next_alarm = None;
+                    continue;
                 }
                 self.page = 0;
             }
