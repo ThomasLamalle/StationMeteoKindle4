@@ -6,10 +6,9 @@ Time: about 1 hour. Risk: low. The jailbreak only adds a signing key; it does no
 ## 0. Before you start
 
 - [ ] **Charge the Kindle above 50%.**
-- [ ] **Read the firmware version:** Home → Menu → Settings → Menu → Device Info. Write it here: `Firmware: ______`
-      (Every K4 firmware (4.0.x–4.1.x) is a "legacy" firmware. To double-check, use https://kindlemodding.org/jailbreak-wizard.html.)
+- [ ] **Firmware version:** not needed before the jailbreak, since this jailbreak supports every K4 firmware. (The Device Info screen can't be read on our broken screen, and the version isn't on the USB drive.) It is read over SSH in step 3 (`cat /etc/version.txt`).
 - [ ] **Turn wireless off** (Home → Menu → Turn Wireless Off) and keep it off until step 4 is done, so no Amazon update can install meanwhile.
-- [ ] **Back up your books:** plug the Kindle into the PC and copy its whole USB drive (the `documents` folder at least) to the PC.
+- [ ] No books to save on this Kindle (checked 2026-12-18).
 
 On Linux the Kindle shows up as a USB drive named `Kindle`. In these steps, the **root** of the Kindle is the top folder of that drive (where `documents/` is).
 
@@ -76,7 +75,7 @@ Sources: MobileRead wiki https://wiki.mobileread.com/wiki/Kindle4NTHacking and N
    Older USBNetwork versions use `192.168.2.1` (PC) and `192.168.2.2` (Kindle). The README says which one.
    **Success:** you get a `#` prompt on the Kindle. Run `uname -a; cat /etc/version.txt; df -h` and paste the output below.
 
-## 4. Safety copy of the system (over SSH)
+## 4. Optional: safety copy of the system (over SSH)
 
 Now that SSH works, keep a raw copy of the Kindle's internal storage on the PC (about 2 GB). It is the only way back if something ever breaks.
 ```sh
