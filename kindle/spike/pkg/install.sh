@@ -13,6 +13,8 @@ mkdir -p /var/local/meteo /mnt/us/meteo
 case "$1" in
   start)
     if [ -f /var/local/meteo/RUN_SPIKE ]; then
+      SPIKE_STEPS=$(cat /var/local/meteo/RUN_SPIKE); [ -n "$SPIKE_STEPS" ] || SPIKE_STEPS=all
+      export SPIKE_STEPS
       rm -f /var/local/meteo/RUN_SPIKE
       ( sleep 45; /var/local/meteo/kindle-check > /mnt/us/meteo/spike-console.txt 2>&1 ) &
     fi
@@ -22,7 +24,7 @@ exit 0
 EOF
   chmod 755 /etc/init.d/meteospike
   ln -sf ../init.d/meteospike /etc/rc5.d/S99meteospike
-  touch /var/local/meteo/RUN_SPIKE
+  cp -f steps.txt /var/local/meteo/RUN_SPIKE 2>/dev/null || touch /var/local/meteo/RUN_SPIKE
   ls -la /var/local/meteo /etc/rc5.d/S99meteospike
   sync
   echo "install ok"
