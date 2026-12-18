@@ -14,6 +14,8 @@ pub struct Status {
     /// The last refresh failed: `fetched_at` is old.
     pub offline: bool,
     pub place: String,
+    /// A refresh is running (shown in the header).
+    pub busy: bool,
 }
 
 pub fn render(page: usize, w: &Weather, st: &Status, f: &Fonts) -> Canvas {
@@ -51,13 +53,17 @@ pub fn compass(deg: f32) -> &'static str {
 }
 
 fn header(c: &mut Canvas, f: &Fonts, title: &str, page: usize, w: &Weather, st: &Status) {
-    let right = format!(
-        "{}/{}   {}   {}",
-        page + 1,
-        PAGES,
-        hhmm(st.now, w.utc_offset),
-        st.battery.map_or(format!("{DASH}%"), |b| format!("{b}%"))
-    );
+    let right = if st.busy {
+        "updating…".to_string()
+    } else {
+        format!(
+            "{}/{}   {}   {}",
+            page + 1,
+            PAGES,
+            hhmm(st.now, w.utc_offset),
+            st.battery.map_or(format!("{DASH}%"), |b| format!("{b}%"))
+        )
+    };
     if st.offline {
         c.fill_rect(0.0, 0.0, W as f32, 48.0, 0);
         let since = if w.fetched_at == 0 {
@@ -209,7 +215,7 @@ fn hours_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
     }
     for (i, h) in hrs.iter().enumerate() {
         let l = local(h.ts, w.utc_offset);
-        if l.hour % 3 != 0 {
+        if !l.hour.is_multiple_of(3) {
             continue;
         }
         let midnight = l.hour == 0;
@@ -385,6 +391,7 @@ mod tests {
             battery: Some(96),
             offline,
             place: "Locmiquélic".into(),
+            busy: offline,
         }
     }
 

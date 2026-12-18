@@ -61,6 +61,7 @@ impl Canvas {
         }
     }
 
+    #[cfg(test)]
     pub fn get(&self, x: u32, y: u32) -> u8 {
         self.px[(y * self.w + x) as usize]
     }
@@ -179,6 +180,7 @@ impl Canvas {
     }
 
     /// Draws `s` with its baseline at `base`; `x` is the left, centre or right edge. Returns the width.
+    #[allow(clippy::too_many_arguments)]
     pub fn text(
         &mut self,
         font: &FontRef,

@@ -1,0 +1,13 @@
+# meteo-kindle settings. Edit over USB (press the Keyboard key first to get the normal Kindle back),
+# then restart the Kindle. Reinstalling the update package replaces this file (old copy: config.toml.bak).
+
+place = "Locmiquélic"          # title of the first page
+lat = 47.7251
+lon = -3.34066
+timezone = "Europe/Paris"
+
+interval_s = 3600              # seconds between refreshes
+quiet_start = 23               # no automatic refresh from this hour...
+quiet_end = 6                  # ...until this hour
+idle_timeout_s = 60            # after a button press, back to sleep after this many seconds
+usable_height = 500            # the screen is readable down to this pixel row

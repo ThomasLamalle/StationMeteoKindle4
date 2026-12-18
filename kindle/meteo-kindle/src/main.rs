@@ -1,8 +1,10 @@
 //! meteo-kindle: a stand-alone weather display for a jailbroken Kindle 4.
 
+mod app;
 mod clock;
 mod config;
 mod csvlog;
+mod device;
 mod draw;
 mod forecast;
 mod icons;
@@ -12,7 +14,30 @@ mod time;
 
 use std::path::Path;
 
-const USAGE: &str = "usage: meteo-kindle render --fake FIXTURE.json NOW_UNIX [OUT_DIR]";
+const USAGE: &str =
+    "usage: meteo-kindle run [CONFIG.toml] | render --fake FIXTURE.json NOW_UNIX [OUT_DIR]";
+const CONFIG: &str = "/mnt/us/meteo/config.toml";
+
+fn run(config_path: &str) -> Result<(), String> {
+    let (cfg, cfg_err) = match config::Config::load(Path::new(config_path)) {
+        Ok(c) => (c, None),
+        Err(e) => (config::Config::default(), Some(e)),
+    };
+    let _ = std::fs::create_dir_all(&cfg.data_dir);
+    let log = device::Logger::new(Path::new(&cfg.data_dir).join("meteo-log.txt"));
+    log.line(&format!("start meteo-kindle {}", env!("CARGO_PKG_VERSION")));
+    let panic_log = Path::new(&cfg.data_dir).join("meteo-log.txt");
+    std::panic::set_hook(Box::new(move |info| {
+        device::Logger::new(panic_log.clone()).line(&format!("PANIC {info}"))
+    }));
+    if let Some(e) = &cfg_err {
+        log.line(e);
+        device::show_text(30, e);
+        std::thread::sleep(std::time::Duration::from_secs(10));
+    }
+    app::App::new(cfg, log).run();
+    Ok(())
+}
 
 fn render_fake(fixture: &str, now: i64, out: &Path) -> Result<(), String> {
     let body = std::fs::read_to_string(fixture).map_err(|e| format!("{fixture}: {e}"))?;
@@ -25,6 +50,7 @@ fn render_fake(fixture: &str, now: i64, out: &Path) -> Result<(), String> {
         battery: Some(96),
         offline,
         place: cfg.place.clone(),
+        busy: false,
     };
     let stale = forecast::Weather {
         fetched_at: now - 5 * 3600,
@@ -61,6 +87,8 @@ fn main() {
             ),
             Err(_) => Err(USAGE.into()),
         },
+        [_, "run"] => run(CONFIG),
+        [_, "run", path] => run(path),
         _ => Err(USAGE.into()),
     };
     if let Err(e) = result {
