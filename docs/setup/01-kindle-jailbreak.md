@@ -12,6 +12,13 @@ Time: about 1 hour. Risk: low. The jailbreak only adds a signing key; it does no
 
 On Linux the Kindle shows up as a USB drive named `Kindle`. In these steps, the **root** of the Kindle is the top folder of that drive (where `documents/` is).
 
+## Kindle 4 buttons (for a screen we can't fully read)
+
+- **Below the screen**, left to right: **Back** (curved arrow) · **Keyboard** · **5-way pad** (a square ring you press up/down/left/right, and press in the middle to select) · **Menu** (lines icon) · **Home** (house).
+- **On each side edge:** page-turn buttons (a long one = next page, a short one above it = previous page).
+- **Bottom edge:** the **power button**, next to the USB port. Short press = sleep/wake. **Hold about 20 s, then release** = forced restart (the screen flashes, then the boot pictures appear).
+- On our Kindle the bottom part of the screen is broken, so menus that open low on the screen may be invisible. When in doubt, take a photo and send it.
+
 ## 1. Jailbreak
 
 Source: https://kindlemodding.org/jailbreaking/Legacy/K4-Jailbreak/ (NiLuJe's K4 jailbreak).
