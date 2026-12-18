@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["kindle/spike/kindle-check"]
+members = ["kindle/spike/kindle-check", "kindle/meteo-kindle"]
 
 [profile.release]
 opt-level = "s"
