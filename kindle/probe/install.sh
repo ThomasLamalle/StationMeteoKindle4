@@ -17,7 +17,7 @@ OUT=/mnt/us/meteo-probe.txt
   s 'ls -la /dev/input'
   s 'ls /sys/class/rtc; for r in /sys/class/rtc/*; do echo "$r: $(cat $r/name) $(cat $r/date 2>/dev/null) $(cat $r/time 2>/dev/null)"; ls $r; done'
   s 'cat /sys/power/state'
-  s 'ls /sys/class/power_supply; ls /sys/devices/platform | grep -i -E "batt|pmic|charg"'
+  s 'ls /sys/class/power_supply; ls /sys/devices/platform | grep -i -e batt -e pmic -e charg'
   s 'gasgauge-info -s; gasgauge-info -c; gasgauge-info -k; gasgauge-info -t'
   s 'for c in eips lipc-get-prop lipc-set-prop waitforkey rtcwake gasgauge-info wpa_cli wpa_supplicant curl wget openssl busybox ntpdate rdate; do printf "%s: " $c; which $c || echo missing; done'
   s 'busybox 2>&1 | head -40'

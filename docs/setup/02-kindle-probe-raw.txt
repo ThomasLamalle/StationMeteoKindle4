@@ -1,0 +1,380 @@
+=== meteo probe Thu Nov  8 10:44:04 UTC 2012
+
+### uname -a
+Linux kindle 2.6.31-rt11-lab126 #5 Sat Jan 12 20:39:09 PST 2013 armv7l unknown
+
+### cat /etc/version.txt; cat /etc/prettyversion.txt
+System Software Version: 025-H3_yoshi-181303
+Sat Jan 12 20:40:53 PST 2013
+Kindle 4.1.1 (~~otaVersion~~)
+
+### cat /proc/cmdline
+consoleblank=0 rootwait ro ip=off root=/dev/mmcblk0p1 debug eink=fslepdc video=mxcepdcfb:E60,bpp=8 console=ttymxc0,115200
+
+### cat /proc/cpuinfo
+Processor	: ARMv7 Processor rev 5 (v7l)
+BogoMIPS	: 799.53
+Features	: swp half thumb fastmult vfp edsp neon vfpv3 
+CPU implementer	: 0x41
+CPU architecture: 7
+CPU variant	: 0x2
+CPU part	: 0xc08
+CPU revision	: 5
+
+Hardware	: Amazon.com MX50 YOSHI Board
+Revision	: 50011
+Serial		: "<serial>"
+BoardId		: "<boardid>"
+
+### head -5 /proc/meminfo
+MemTotal:         256112 kB
+MemFree:          166508 kB
+Buffers:            6400 kB
+Cached:            37072 kB
+SwapCached:            0 kB
+
+### cat /proc/partitions; mount; df -h
+major minor  #blocks  name
+
+   7        0    1427448 loop0
+ 179        0    1916928 mmcblk0
+ 179        1     358400 mmcblk0p1
+ 179        2      65536 mmcblk0p2
+ 179        3      32768 mmcblk0p3
+ 179        4    1427456 mmcblk0p4
+rootfs on / type rootfs (rw)
+/dev/root on / type ext3 (rw,noatime,nodiratime,data=writeback)
+proc on /proc type proc (rw,relatime)
+sysfs on /sys type sysfs (rw,relatime)
+tmpfs on /dev type tmpfs (rw,relatime,mode=755)
+devpts on /dev/pts type devpts (rw,relatime,gid=5,mode=620)
+rwfs on /mnt/rwfs type tmpfs (rw,relatime,size=163840k)
+rwfs on /var type tmpfs (rw,relatime,size=163840k)
+shm on /dev/shm type tmpfs (rw,relatime)
+/dev/mmcblk0p3 on /var/local type ext3 (rw,sync,relatime,errors=continue,data=writeback)
+fsp on /mnt/us type fuse.fsp (rw,nosuid,nodev,noatime,user_id=0,group_id=0)
+/dev/loop/0 on /mnt/base-us type vfat (rw,noexec,noatime,nodiratime,fmask=0022,dmask=0022,codepage=cp437,iocharset=iso8859-1,shortname=mixed,utf8,errors=remount-ro)
+Filesystem                Size      Used Available Use% Mounted on
+/dev/mmcblk0p1          348.8M    223.1M    108.2M  67% /
+tmpfs                   125.1M      4.0k    125.1M   0% /dev
+rwfs                    160.0M    152.0k    159.9M   0% /mnt/rwfs
+rwfs                    160.0M    152.0k    159.9M   0% /var
+shm                     125.1M         0    125.1M   0% /dev/shm
+/dev/mmcblk0p3           31.0M      6.2M     23.2M  21% /var/local
+fsp                       1.4G    640.0k      1.4G   0% /mnt/us
+/dev/loop/0               1.4G    640.0k      1.4G   0% /mnt/base-us
+
+### ls -la /etc/uks /var/local/java/keystore
+/etc/uks:
+drwxr-xr-x    2 root     root         1024 Nov  8 10:41 .
+drwxr-xr-x   29 root     root         2048 Oct  1 00:04 ..
+-rw-r--r--    1 root     root          272 Jun 29  2026 pubdevkey01.pem
+-rw-r--r--    1 root     root          272 Jan 13  2013 pubprodkey01.pem
+-rw-r--r--    1 root     root          451 Jan 13  2013 pubprodkey02.pem
+
+/var/local/java/keystore:
+drwxr-xr-x    2 root     root         1024 Nov  8 10:41 .
+drwxr-xr-x    4 root     root         1024 Nov  8 02:38 ..
+-rwxr-xr-x    1 root     root        12473 Jun 29  2026 developer.keystore
+
+### cat /proc/bus/input/devices
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="tequila-keypad"
+P: Phys=
+S: Sysfs=/devices/platform/tequila-keypad/input/input1
+U: Uniq=
+H: Handlers=kbd event0 
+B: EV=13
+B: KEY=2 80000000 40000800 2140 0 0 20000000
+B: MSC=10
+
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="fiveway"
+P: Phys=
+S: Sysfs=/devices/virtual/input/input2
+U: Uniq=
+H: Handlers=kbd event1 
+B: EV=3
+B: KEY=4 0 0 1680 0 0 0
+
+I: Bus=0019 Vendor=0000 Product=0000 Version=0000
+N: Name="volume"
+P: Phys=
+S: Sysfs=/devices/virtual/input/input3
+U: Uniq=
+H: Handlers=kbd event2 
+B: EV=3
+B: KEY=c0000 0 0 0
+
+
+### ls -la /dev/input
+drwxr-xr-x    2 root     root          120 Nov  8 10:42 .
+drwxr-xr-x   12 root     root          980 Nov  8 10:42 ..
+crw-rw----    1 root     root      13,  64 Nov  8 10:42 event0
+crw-rw----    1 root     root      13,  65 Nov  8 10:42 event1
+crw-rw----    1 root     root      13,  66 Nov  8 10:42 event2
+crw-rw----    1 root     root      10, 223 Nov  8 10:42 uinput
+
+### ls /sys/class/rtc; for r in /sys/class/rtc/*; do echo "$r: $(cat $r/name) $(cat $r/date 2>/dev/null) $(cat $r/time 2>/dev/null)"; ls $r; done
+rtc0
+rtc1
+/sys/class/rtc/rtc0: mxc_rtc 2012-11-08 10:44:05
+/sys/class/rtc/rtc0
+/sys/class/rtc/rtc1: pmic_rtc 1970-01-01 00:43:14
+/sys/class/rtc/rtc1
+
+### cat /sys/power/state
+standby mem
+
+### ls /sys/class/power_supply; ls /sys/devices/platform | grep -i -E "batt|pmic|charg"
+grep: invalid option -- 'E'
+BusyBox v1.7.2 (2013-01-12 20:24:34 PST) multi-call binary
+
+Usage: grep [-HhrilLnqvsoeFABC] PATTERN [FILEs...]
+
+Search for PATTERN in each FILE or standard input
+
+Options:
+	-H	Prefix output lines with filename where match was found
+	-h	Suppress the prefixing filename on output
+	-r	Recurse subdirectories
+	-i	Ignore case distinctions
+	-l	List names of files that match
+	-L	List names of files that do not match
+	-n	Print line number with output lines
+	-q	Quiet. Returns 0 if PATTERN was found, 1 otherwise
+	-v	Select non-matching lines
+	-s	Suppress file open/read error messages
+	-c	Only print count of matching lines
+	-o	Show only the part of a line that matches PATTERN
+	-m MAX	Match up to MAX times per file
+	-F	PATTERN is a set of newline-separated strings
+	-e PTRN	Pattern to match
+	-f FILE	Read pattern from file
+	-A	Print NUM lines of trailing context
+	-B	Print NUM lines of leading context
+	-C	Print NUM lines of output context
+
+
+### gasgauge-info -s; gasgauge-info -c; gasgauge-info -k; gasgauge-info -t
+97%
+97%
+75 Fahrenheit
+usage:
+gasgauge-info [-chklms] [-i <seconds>] <registers...>
+-h      help
+--help  help
+
+-i s    interval (seconds)
+
+-c      output state of charge in percent
+-s      same as -c
+-v      output battery voltage value
+-l      output battery charge current (load)
+-k      output battery temperature
+-m      output battery available capacity (mAh)
+
+
+### for c in eips lipc-get-prop lipc-set-prop waitforkey rtcwake gasgauge-info wpa_cli wpa_supplicant curl wget openssl busybox ntpdate rdate; do printf "%s: " $c; which $c || echo missing; done
+eips: /usr/sbin/eips
+lipc-get-prop: /usr/bin/lipc-get-prop
+lipc-set-prop: /usr/bin/lipc-set-prop
+waitforkey: /usr/bin/waitforkey
+rtcwake: missing
+gasgauge-info: /usr/bin/gasgauge-info
+wpa_cli: /usr/bin/wpa_cli
+wpa_supplicant: /usr/bin/wpa_supplicant
+curl: /usr/bin/curl
+wget: /usr/bin/wget
+openssl: /usr/bin/openssl
+busybox: /bin/busybox
+ntpdate: /usr/bin/ntpdate
+rdate: /usr/sbin/rdate
+
+### busybox 2>&1 | head -40
+BusyBox v1.7.2 (2013-01-12 20:24:34 PST) multi-call binary
+Copyright (C) 1998-2006  Erik Andersen, Rob Landley, and others.
+Licensed under GPLv2.  See source distribution for full notice.
+
+Usage: busybox [function] [arguments]...
+   or: [function] [arguments]...
+
+	BusyBox is a multi-call binary that combines many common Unix
+	utilities into a single executable.  Most people will create a
+	link to busybox for each function they wish to use and BusyBox
+	will act like whatever it was invoked as!
+
+Currently defined functions:
+	[, [[, addgroup, adduser, adjtimex, ash, awk, basename,
+	bunzip2, bzcat, cat, chgrp, chmod, chown, chpasswd, chroot,
+	clear, cmp, cp, crond, crontab, cut, date, dd, delgroup,
+	deluser, df, dirname, dmesg, du, echo, env, expr, false,
+	fbset, fdisk, fgrep, find, freeramdisk, getty, grep, gunzip,
+	gzip, head, hexdump, hostname, hwclock, id, ifconfig,
+	ifdown, ifup, install, ip, kill, killall, klogd, less,
+	ln, logger, login, logname, losetup, ls, makedevs, md5sum,
+	mkdir, mkfifo, mknod, mktemp, more, mv, nc, netstat, nice,
+	nslookup, passwd, pidof, ping, pipe_progress, pivot_root,
+	printf, pwd, rdate, readlink, realpath, renice, reset,
+	rm, rmdir, route, run-parts, sed, seq, sh, sleep, sort,
+	start-stop-daemon, stat, strings, stty, su, sync, tail,
+	tar, tee, telnet, test, time, timeout, touch, tr, traceroute,
+	true, tty, udhcpc, uname, uniq, unzip, uptime, usleep,
+	vi, wc, wget, which, who, whoami, xargs, yes, zcat
+
+
+### ls -la /lib/libc* /lib/ld-* /usr/lib/libssl* /usr/lib/libcrypto* 2>&1
+-rwxr-xr-x    1 root     root       101792 Jan 13  2013 /lib/ld-2.12.1.so
+lrwxrwxrwx    1 root     root           12 Jan 13  2013 /lib/ld-linux.so.3 -> ld-2.12.1.so
+-rwxr-xr-x    1 root     root       988620 Jan 13  2013 /lib/libc-2.12.1.so
+lrwxrwxrwx    1 root     root           14 Jan 13  2013 /lib/libc.so.6 -> libc-2.12.1.so
+-rw-r--r--    1 root     root       181840 Jan 13  2013 /lib/libcidn-2.12.1.so
+lrwxrwxrwx    1 root     root           17 Jan 13  2013 /lib/libcidn.so.1 -> libcidn-2.12.1.so
+-rw-r--r--    1 root     root        38428 Jan 13  2013 /lib/libcrypt-2.12.1.so
+lrwxrwxrwx    1 root     root           18 Jan 13  2013 /lib/libcrypt.so.1 -> libcrypt-2.12.1.so
+lrwxrwxrwx    1 root     root           18 Jan 13  2013 /usr/lib/libcrypto.so -> libcrypto.so.0.9.8
+-rwxr-xr-x    1 root     root      1426413 Jan 13  2013 /usr/lib/libcrypto.so.0.9.8
+lrwxrwxrwx    1 root     root           15 Jan 13  2013 /usr/lib/libssl.so -> libssl.so.0.9.8
+-rwxr-xr-x    1 root     root       293543 Jan 13  2013 /usr/lib/libssl.so.0.9.8
+
+### eips 2>&1 | head -5
+usage: eips [-h|-c|-n|-x|-i [1]|-f|-t] [-b|-g|-o|-m|-p|-s|-z] [[xpos ypos string|file]|num|[row count [stop]]] [[-n ]-r <string>]
+
+### ifconfig -a
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          UP LOOPBACK RUNNING  MTU:16436  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+
+### ls -la /etc/wpa_supplicant* /var/local/system/ 2>&1; ls -la /etc/init.d /etc/rcS.d /etc/rc5.d 2>&1
+-rw-r--r--    1 root     root           84 Jan 13  2013 /etc/wpa_supplicant.conf
+
+/var/local/system/:
+drwxr-xr-x    2 root     root         1024 Nov  8 10:42 .
+drwxr-xr-x    9 root     root         1024 Nov  8 10:41 ..
+-rw-r--r--    1 root     root           60 Nov  8 10:42 drivemode_online
+-rw-r--r--    1 root     root          587 Nov  8 10:42 hid.csv
+-rw-r--r--    1 root     root            0 Nov  8 10:42 hid.csv.merged-h3
+---x--xr-T    1 root     root            8 Nov  8 10:05 last_time
+-rw-r--r--    1 root     root          163 Nov  8 10:41 mntus.params
+-rw-r--r--    1 root     root            2 May 20  1970 syslog_level
+-rw-r--r--    1 root     root            2 Nov  8 10:40 vfat_bootup
+-rw-r--r--    1 root     root          132 Nov  8 10:44 wifid.conf
+/etc/init.d:
+drwxr-xr-x    2 root     root         1024 Oct  1 00:04 .
+drwxr-xr-x   29 root     root         2048 Oct  1 00:04 ..
+-rwxr-xr-x    1 root     root         1490 Jan 13  2013 audio
+-rwxr-xr-x    1 root     root         4524 Jan 13  2013 battcheck
+-rwxr-xr-x    1 root     root         2969 Jan 13  2013 boot_finished
+-rwxr-xr-x    1 root     root         1344 Jan 13  2013 bootmisc.sh
+-rwxr-xr-x    1 root     root          725 Jan 13  2013 browserd
+-rwxr-xr-x    1 root     root         3018 Jan 13  2013 ckimage
+-rwxr-xr-x    1 root     root          604 Jan 13  2013 cmd
+-rwxr-xr-x    1 root     root          647 Jan 13  2013 cron
+-rwxr-xr-x    1 root     root         1060 Jan 13  2013 dbus
+-rwxr-xr-x    1 root     root          674 Jan 13  2013 diag_reboot
+-rwxr-xr-x    1 root     root         5346 Jan 13  2013 diags
+-rwxr-xr-x    1 root     root         1883 Jan 13  2013 ethernet
+-rwxr-xr-x    1 root     root         2717 Jan 13  2013 filesystems
+-rwxr-xr-x    1 root     root         6675 Jan 13  2013 framework
+-rwxr-xr-x    1 root     root         3328 Jan 13  2013 governor
+-rwxr-xr-x    1 root     root          254 Jan 13  2013 guidinit
+-rwxr-xr-x    1 root     root          508 Jan 13  2013 halt
+-rwxr-xr-x    1 root     root          334 Jan 13  2013 hostname
+-rwxr-xr-x    1 root     root          399 Jan 13  2013 init_time
+-rwxr-xr-x    1 root     root         1461 Jan 13  2013 kdb
+-rwxr-xr-x    1 root     root          687 Jan 13  2013 lipc-daemon
+-rwxr-xr-x    1 root     root          788 Jan 13  2013 mcsd
+-rwxr-xr-x    1 root     root          698 Jan 13  2013 modules
+-rwxr-xr-x    1 root     root          588 Jan 13  2013 netwatchd
+-rwxr-xr-x    1 root     root          503 Jan 13  2013 network
+-rwxr-xr-x    1 root     root          670 Jan 13  2013 phd
+-rwxr-xr-x    1 root     root          582 Jan 13  2013 pmond
+-rwxr-xr-x    1 root     root          574 Jan 13  2013 power
+-rwxr-xr-x    1 root     root          689 Jan 13  2013 powerd
+-rwxr-xr-x    1 root     root          651 Jan 13  2013 pre-wifid
+-rwxr-xr-x    1 root     root         3394 Jan 13  2013 rc
+-rwxr-xr-x    1 root     root         2813 Jan 13  2013 rcS
+-rwxr-xr-x    1 root     root         2790 Jan 13  2013 reboot
+-rwxr-xr-x    1 root     root         2934 Jan 13  2013 rootfsresize
+-rwxr-xr-x    1 root     root          333 Jan 13  2013 sdtime_start
+-rwxr-xr-x    1 root     root          546 Jan 13  2013 sdtime_stop
+-rwxr-xr-x    1 root     root         1272 Jan 13  2013 syslog-ng
+-rwxr-xr-x    1 root     root         1984 Jan 13  2013 system
+-rwxr-xr-x    1 root     root         1489 Jan 13  2013 testd
+-rwxr-xr-x    1 root     root          676 Jan 13  2013 tmd
+-rwxr-xr-x    1 root     root         1823 Jan 13  2013 udev
+-rwxr-xr-x    1 root     root         3766 Jan 13  2013 updater
+-rwxr-xr-x    1 root     root         1523 Jan 13  2013 usbnetd
+-rwxr-xr-x    1 root     root         4888 Jan 13  2013 userstore
+-rwxr-xr-x    1 root     root        43072 Jan 13  2013 video
+-rwxr-xr-x    1 root     root          691 Jan 13  2013 volumd
+-rwxr-xr-x    1 root     root         3075 Jan 13  2013 wan
+-rwxr-xr-x    1 root     root          868 Jan 13  2013 wand
+-rwxr-xr-x    1 root     root          861 Jan 13  2013 webreaderd
+-rwxr-xr-x    1 root     root         1588 Jan 13  2013 wifi
+-rwxr-xr-x    1 root     root         1233 Jan 13  2013 wifid
+-rwxr-xr-x    1 root     root         1700 Jan 13  2013 wpa_supplicant
+
+/etc/rc5.d:
+drwxr-xr-x    2 root     root         1024 Oct  1 00:04 .
+drwxr-xr-x   29 root     root         2048 Oct  1 00:04 ..
+lrwxrwxrwx    1 root     root           19 Jan 13  2013 K70netwatchd -> ../init.d/netwatchd
+lrwxrwxrwx    1 root     root           18 Jan 13  2013 S02guidinit -> ../init.d/guidinit
+lrwxrwxrwx    1 root     root           19 Jan 13  2013 S03pre-wifid -> ../init.d/pre-wifid
+lrwxrwxrwx    1 root     root           17 Jan 13  2013 S30network -> ../init.d/network
+lrwxrwxrwx    1 root     root           13 Jan 13  2013 S50wan -> ../init.d/wan
+lrwxrwxrwx    1 root     root           14 Jan 13  2013 S60dbus -> ../init.d/dbus
+lrwxrwxrwx    1 root     root           15 Jan 13  2013 S65pmond -> ../init.d/pmond
+lrwxrwxrwx    1 root     root           16 Jan 13  2013 S66powerd -> ../init.d/powerd
+lrwxrwxrwx    1 root     root           13 Jan 13  2013 S70cmd -> ../init.d/cmd
+lrwxrwxrwx    1 root     root           14 Jan 13  2013 S70wand -> ../init.d/wand
+lrwxrwxrwx    1 root     root           15 Jan 13  2013 S70wifid -> ../init.d/wifid
+lrwxrwxrwx    1 root     root           13 Jan 13  2013 S75phd -> ../init.d/phd
+lrwxrwxrwx    1 root     root           14 Jan 13  2013 S76mcsd -> ../init.d/mcsd
+lrwxrwxrwx    1 root     root           16 Jan 13  2013 S80volumd -> ../init.d/volumd
+lrwxrwxrwx    1 root     root           17 Jan 13  2013 S81usbnetd -> ../init.d/usbnetd
+lrwxrwxrwx    1 root     root           14 Jan 13  2013 S90cron -> ../init.d/cron
+lrwxrwxrwx    1 root     root           21 Jan 13  2013 S90lipc-daemon -> ../init.d/lipc-daemon
+lrwxrwxrwx    1 root     root           15 Jan 13  2013 S90power -> ../init.d/power
+lrwxrwxrwx    1 root     root           13 Jan 13  2013 S90tmd -> ../init.d/tmd
+lrwxrwxrwx    1 root     root           15 Jan 13  2013 S91testd -> ../init.d/testd
+lrwxrwxrwx    1 root     root           20 Jan 13  2013 S93webreaderd -> ../init.d/webreaderd
+lrwxrwxrwx    1 root     root           18 Jan 13  2013 S94browserd -> ../init.d/browserd
+lrwxrwxrwx    1 root     root           19 Jan 13  2013 S95framework -> ../init.d/framework
+lrwxrwxrwx    1 root     root           23 Jan 13  2013 S96boot_finished -> ../init.d/boot_finished
+lrwxrwxrwx    1 root     root           18 Jan 13  2013 S98governor -> ../init.d/governor
+
+/etc/rcS.d:
+drwxr-xr-x    2 root     root         1024 Jan 13  2013 .
+drwxr-xr-x   29 root     root         2048 Oct  1 00:04 ..
+lrwxrwxrwx    1 root     root           13 Jan 13  2013 S02kdb -> ../init.d/kdb
+lrwxrwxrwx    1 root     root           14 Jan 13  2013 S03udev -> ../init.d/udev
+lrwxrwxrwx    1 root     root           21 Jan 13  2013 S10filesystems -> ../init.d/filesystems
+lrwxrwxrwx    1 root     root           18 Jan 13  2013 S10hostname -> ../init.d/hostname
+lrwxrwxrwx    1 root     root           17 Jan 13  2013 S10network -> ../init.d/network
+lrwxrwxrwx    1 root     root           19 Jan 13  2013 S20syslog-ng -> ../init.d/syslog-ng
+lrwxrwxrwx    1 root     root           19 Jan 13  2013 S21init_time -> ../init.d/init_time
+lrwxrwxrwx    1 root     root           17 Jan 13  2013 S45modules -> ../init.d/modules
+lrwxrwxrwx    1 root     root           15 Jan 13  2013 S46video -> ../init.d/video
+lrwxrwxrwx    1 root     root           16 Jan 13  2013 S50system -> ../init.d/system
+lrwxrwxrwx    1 root     root           18 Jan 13  2013 S70ethernet -> ../init.d/ethernet
+lrwxrwxrwx    1 root     root           19 Jan 13  2013 S70userstore -> ../init.d/userstore
+lrwxrwxrwx    1 root     root           15 Jan 13  2013 S90video -> ../init.d/video
+
+### ls -la /mnt/us
+drwxr-xr-x    6 root     root         8192 Nov  8 10:44 .
+drwxr-xr-x    8 root     root         1024 Jan 13  2013 ..
+drwxr-xr-x    2 root     root         8192 Nov  8 08:57 .active-content-data
+-rwxr-xr-x    1 root     root            0 Nov  8 10:43 DONT_HALT_ON_REPAIR
+-rwxr-xr-x    1 root     root         1576 Dec 18  2026 Update_meteo_probe_k4.bin
+drwxr-xr-x    2 root     root         8192 Nov  8 10:41 documents
+-rwxr-xr-x    1 root     root        17644 Nov  8 10:44 meteo-probe.txt
+drwxr-xr-x    4 root     root         8192 Nov  8 10:42 system
+drwxr-xr-x    2 root     root         8192 Dec 18  2026 update.bin.tmp.partial
+
+=== end
