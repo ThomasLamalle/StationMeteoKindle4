@@ -38,7 +38,9 @@ Source: https://kindlemodding.org/jailbreaking/Legacy/K4-Jailbreak/ (NiLuJe's K4
    2. `R) Reboot System`
    3. `Q) To continue`
 6. Wait about 20 seconds. **Success:** a book titled **"You are Jailbroken"** shows up in the library.
-   - If it comes back to the diagnostics menu instead: choose `D) Exit, Reboot or Disable Diags` again, then `D) Disable Diagnostics`.
+   - On our Kindle, a "Jailbreak !" screen shows during the install, then the normal startup tree. (Checked 2026-12-18.)
+   - **Never choose `D) Disable Diagnostics` while the jailbreak hasn't run:** on our first try it wiped the jailbreak before it could install. If it comes back to the diagnostics menu, select `U) USB device mode`, plug in, and check what is left on the drive.
+   - Blind navigation: `D) Exit, Reboot or Disable Diags` is the line just below `U) USB device mode` (the last readable line). Press down to U, down once more, then the centre of the pad.
 7. Plug in again. If `data.tar.gz` or `ENABLE_DIAGS` are still on the root, delete them. You can delete the "You are Jailbroken" book.
 
 ## 2. Block Amazon updates
