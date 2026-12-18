@@ -16,6 +16,8 @@ pub struct Status {
     pub place: String,
     /// A refresh is running (shown in the header).
     pub busy: bool,
+    /// Drawn just before sleeping: buttons do nothing until Power is pressed, so say so.
+    pub asleep: bool,
 }
 
 pub fn render(page: usize, w: &Weather, st: &Status, f: &Fonts) -> Canvas {
@@ -53,44 +55,50 @@ pub fn compass(deg: f32) -> &'static str {
 }
 
 fn header(c: &mut Canvas, f: &Fonts, title: &str, page: usize, w: &Weather, st: &Status) {
+    let clock = format!(
+        "{}   {}",
+        hhmm(st.now, w.utc_offset),
+        st.battery.map_or(format!("{DASH}%"), |b| format!("{b}%"))
+    );
     let right = if st.busy {
         "updating…".to_string()
+    } else if st.asleep {
+        clock
     } else {
-        format!(
-            "{}/{}   {}   {}",
-            page + 1,
-            PAGES,
-            hhmm(st.now, w.utc_offset),
-            st.battery.map_or(format!("{DASH}%"), |b| format!("{b}%"))
-        )
+        format!("{}/{}   {clock}", page + 1, PAGES)
     };
+    let (ink, paper) = if st.offline { (255, 0) } else { (0, 255) };
     if st.offline {
         c.fill_rect(0.0, 0.0, W as f32, 48.0, 0);
         let since = if w.fetched_at == 0 {
-            "no data yet".to_string()
+            "no data".to_string()
         } else if local(w.fetched_at, w.utc_offset).day == local(st.now, w.utc_offset).day {
-            format!("data {}", hhmm(w.fetched_at, w.utc_offset))
+            hhmm(w.fetched_at, w.utc_offset)
         } else {
             format!(
-                "data {} {}",
+                "{} {}",
                 WEEKDAYS[local(w.fetched_at, w.utc_offset).wday],
                 hhmm(w.fetched_at, w.utc_offset)
             )
         };
         c.text(
             &f.bold,
-            30.0,
+            28.0,
             12.0,
-            35.0,
+            34.0,
             &format!("OFFLINE · {since}"),
             255,
             Align::Left,
         );
-        c.text(&f.reg, 26.0, 588.0, 34.0, &right, 255, Align::Right);
     } else {
         c.text(&f.bold, 32.0, 12.0, 35.0, title, 0, Align::Left);
-        c.text(&f.reg, 26.0, 588.0, 34.0, &right, 0, Align::Right);
         c.fill_rect(0.0, 46.0, W as f32, 3.0, 0);
+    }
+    let rw = c.text(&f.reg, 26.0, 588.0, 34.0, &right, ink, Align::Right);
+    if st.asleep && !st.busy {
+        let x = 588.0 - rw - 22.0;
+        let tw = c.text(&f.reg, 22.0, x, 32.0, "to interact", ink, Align::Right);
+        icons::power(c, x - tw - 20.0, 24.0, 12.0, 3.5, ink, paper);
     }
 }
 
@@ -392,6 +400,7 @@ mod tests {
             offline,
             place: "Locmiquélic".into(),
             busy: offline,
+            asleep: !offline,
         }
     }
 

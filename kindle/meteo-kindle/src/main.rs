@@ -45,27 +45,30 @@ fn render_fake(fixture: &str, now: i64, out: &Path) -> Result<(), String> {
     let f = draw::Fonts::load();
     let cfg = config::Config::default();
     std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
-    let st = |offline| pages::Status {
+    let st = |offline, asleep| pages::Status {
         now,
         battery: Some(96),
         offline,
         place: cfg.place.clone(),
         busy: false,
+        asleep,
     };
     let stale = forecast::Weather {
         fetched_at: now - 5 * 3600,
         ..w.clone()
     };
     let empty = forecast::Weather::default();
-    let shots: [(&str, usize, &forecast::Weather, bool); 5] = [
-        ("1-now", 0, &w, false),
-        ("2-next24h", 1, &w, false),
-        ("3-days", 2, &w, false),
-        ("4-now-offline", 0, &stale, true),
-        ("5-now-nodata", 0, &empty, true),
+    let shots: [(&str, usize, &forecast::Weather, bool, bool); 7] = [
+        ("1-now", 0, &w, false, false),
+        ("2-next24h", 1, &w, false, false),
+        ("3-days", 2, &w, false, false),
+        ("4-now-offline", 0, &stale, true, false),
+        ("5-now-nodata", 0, &empty, true, false),
+        ("6-now-asleep", 0, &w, false, true),
+        ("7-now-offline-asleep", 0, &stale, true, true),
     ];
-    for (name, page, weather, offline) in shots {
-        let png = pages::render(page, weather, &st(offline), &f).to_png(cfg.usable_height);
+    for (name, page, weather, offline, asleep) in shots {
+        let png = pages::render(page, weather, &st(offline, asleep), &f).to_png(cfg.usable_height);
         std::fs::write(out.join(format!("{name}.png")), png).map_err(|e| e.to_string())?;
     }
     Ok(())

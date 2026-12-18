@@ -17,8 +17,6 @@ pub struct Config {
     pub idle_timeout_s: u64,
     pub usable_height: u32,
     pub data_dir: String,
-    /// Try to let the page buttons wake the Kindle from sleep.
-    pub key_wake: bool,
 }
 
 impl Default for Config {
@@ -35,7 +33,6 @@ impl Default for Config {
             idle_timeout_s: 60,
             usable_height: 500,
             data_dir: "/mnt/us/meteo".into(),
-            key_wake: true,
         }
     }
 }

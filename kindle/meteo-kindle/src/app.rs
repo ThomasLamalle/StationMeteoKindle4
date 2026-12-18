@@ -52,13 +52,14 @@ impl App {
         }
     }
 
-    fn show(&self, busy: bool) {
+    fn show(&self, busy: bool, asleep: bool) {
         let st = Status {
             now: device::now(),
             battery: device::battery(),
             offline: self.offline,
             place: self.cfg.place.clone(),
             busy,
+            asleep,
         };
         let png = pages::render(self.page, &self.weather, &st, &self.fonts)
             .to_png(self.cfg.usable_height);
@@ -165,13 +166,13 @@ impl App {
                     } else {
                         (self.page + PAGES - 1) % PAGES
                     };
-                    self.show(false);
+                    self.show(false, false);
                 }
                 Key::Refresh => {
-                    self.show(true);
+                    self.show(true, false);
                     self.refresh();
                     self.arm();
-                    self.show(false);
+                    self.show(false, false);
                 }
                 Key::Sleep | Key::Quit => return key,
             }
@@ -181,41 +182,26 @@ impl App {
     /// Runs until the Keyboard key is pressed.
     pub fn run(&mut self) {
         device::stock_ui(false, &self.log);
-        if self.cfg.key_wake {
-            device::enable_key_wake(&self.log);
-        }
         loop {
-            let timer = wake_reason(device::now(), self.next_alarm) == Wake::Timer;
-            if timer {
+            self.page = 0;
+            if wake_reason(device::now(), self.next_alarm) == Wake::Timer {
                 if self.next_alarm.is_none() {
-                    self.show(true); // first start: cached pages while Wi-Fi comes up
+                    self.show(true, false); // first start: cached pages while Wi-Fi comes up
                 }
                 self.refresh();
                 self.arm();
-            }
-            self.page = 0;
-            if !timer {
-                // A page button that woke the Kindle turns the page at once.
-                let k = self.keys.wait(Duration::from_millis(700));
-                self.log
-                    .line(&format!("woken by button, pending key {k:?}"));
-                match k {
-                    Some(Key::Next) => self.page = 1,
-                    Some(Key::Prev) => self.page = PAGES - 1,
-                    _ => {}
+            } else {
+                // Power button: buttons work until idle, Back or the next refresh.
+                self.show(false, false);
+                if self.session() == Key::Quit {
+                    self.log.line("quit: back to the normal Kindle UI");
+                    device::show_text(20, "Weather display stopped until next restart.");
+                    device::stock_ui(true, &self.log);
+                    return;
                 }
-            }
-            self.show(false);
-            if self.session() == Key::Quit {
-                self.log.line("quit: back to the normal Kindle UI");
-                device::show_text(20, "Weather display stopped until next restart.");
-                device::stock_ui(true, &self.log);
-                return;
-            }
-            if self.page != 0 {
                 self.page = 0;
-                self.show(false);
             }
+            self.show(false, true);
             let left = self.next_alarm.map_or(0, |a| a - device::now());
             if left > 15 {
                 if let Err(e) = device::suspend_for(left) {

@@ -78,6 +78,13 @@ fn cloud(c: &mut Canvas, cx: f32, cy: f32, w: f32, v: u8) {
     cloud_shape(c, cx, cy, w, 0.0, v);
 }
 
+/// The power symbol (circle open at the top, bar through the gap), radius `r`, stroke `t`.
+pub fn power(c: &mut Canvas, cx: f32, cy: f32, r: f32, t: f32, ink: u8, paper: u8) {
+    c.ring(cx, cy, r, t, ink);
+    c.fill_rect(cx - r * 0.45, cy - r - 2.0, r * 0.9, r * 0.75, paper);
+    c.line(cx, cy - r - t * 0.2, cx, cy - r * 0.15, t, ink);
+}
+
 /// Draws the icon for `code` centred on (cx, cy) in a box of `s` px.
 pub fn draw(c: &mut Canvas, code: Option<u8>, is_day: bool, cx: f32, cy: f32, s: f32) {
     let k = kind(code, is_day);

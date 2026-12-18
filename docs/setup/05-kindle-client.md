@@ -9,7 +9,7 @@
 ## Buttons
 | Button | Does |
 |---|---|
-| Power (bottom edge) | wakes it: shows the first page from memory (no Wi-Fi) |
+| Power (bottom edge) | wakes it: shows the first page from memory (no Wi-Fi). While asleep, the header shows a power symbol and "to interact": the other buttons cannot wake it (tested 2026-12-18, wake-up switches on the input devices had no effect) |
 | Page buttons (side edges) | next / previous page (long = next, short = previous); 5-way left/right too |
 | Home | refresh now ("updating…" in the corner) |
 | Back | back to sleep now |

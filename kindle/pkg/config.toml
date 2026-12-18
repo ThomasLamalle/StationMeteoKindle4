@@ -11,4 +11,3 @@ quiet_start = 23               # no automatic refresh from this hour...
 quiet_end = 6                  # ...until this hour
 idle_timeout_s = 60            # after a button press, back to sleep after this many seconds
 usable_height = 500            # the screen is readable down to this pixel row
-key_wake = true                # let the buttons wake it from sleep (if the hardware allows)
