@@ -121,6 +121,22 @@ pub fn stock_ui(on: bool, log: &Logger) {
     }
 }
 
+/// Marks the button devices as wake-up sources and logs every wake-up switch, before and after.
+pub fn enable_key_wake(log: &Logger) {
+    let list =
+        "for f in $(find /sys/devices -name wakeup 2>/dev/null); do echo \"$f=$(cat $f)\"; done";
+    log.line(&format!(
+        "wakeup switches before:\n{}",
+        sh(list, 30 * SEC).1
+    ));
+    log.line(&format!("input devices:\n{}", sh("for i in /sys/class/input/input*; do echo \"$i $(cat $i/name) -> $(ls -l $i/device 2>/dev/null | sed 's/.*-> //')\"; done", 10 * SEC).1));
+    let (_, o) = sh(
+        "for f in /sys/class/input/input*/device/power/wakeup /sys/class/input/input*/device/device/power/wakeup; do [ -f $f ] && echo enabled > $f; [ -f $f ] && echo \"$f -> $(cat $f)\"; done",
+        10 * SEC,
+    );
+    log.line(&format!("key wake set:\n{o}"));
+}
+
 // ---- Battery ----
 
 pub fn parse_percent(s: &str) -> Option<u8> {
@@ -165,7 +181,9 @@ pub fn key_action(code: u16) -> Option<Key> {
 
 /// 32-bit ARM `struct input_event` (16 bytes): (type, code, value).
 pub fn parse_events(buf: &[u8]) -> Vec<(u16, u16, i32)> {
-    buf.as_chunks::<16>().0.iter()
+    buf.as_chunks::<16>()
+        .0
+        .iter()
         .map(|e| {
             (
                 u16::from_le_bytes([e[8], e[9]]),

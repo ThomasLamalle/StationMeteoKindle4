@@ -146,9 +146,7 @@ pub fn parse(body: &str, fetched_at: i64) -> Result<Weather, String> {
         wind_kmh: num(cur.get("wind_speed_10m")),
         wind_dir: num(cur.get("wind_direction_10m")),
         code: code(cur.get("weather_code")),
-        is_day: cur
-            .get("is_day")
-            .and_then(Value::as_i64) != Some(0),
+        is_day: cur.get("is_day").and_then(Value::as_i64) != Some(0),
         rain_next_hour: if rain.is_empty() {
             None
         } else {

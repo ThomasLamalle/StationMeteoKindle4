@@ -181,8 +181,12 @@ impl App {
     /// Runs until the Keyboard key is pressed.
     pub fn run(&mut self) {
         device::stock_ui(false, &self.log);
+        if self.cfg.key_wake {
+            device::enable_key_wake(&self.log);
+        }
         loop {
-            if wake_reason(device::now(), self.next_alarm) == Wake::Timer {
+            let timer = wake_reason(device::now(), self.next_alarm) == Wake::Timer;
+            if timer {
                 if self.next_alarm.is_none() {
                     self.show(true); // first start: cached pages while Wi-Fi comes up
                 }
@@ -190,6 +194,17 @@ impl App {
                 self.arm();
             }
             self.page = 0;
+            if !timer {
+                // A page button that woke the Kindle turns the page at once.
+                let k = self.keys.wait(Duration::from_millis(700));
+                self.log
+                    .line(&format!("woken by button, pending key {k:?}"));
+                match k {
+                    Some(Key::Next) => self.page = 1,
+                    Some(Key::Prev) => self.page = PAGES - 1,
+                    _ => {}
+                }
+            }
             self.show(false);
             if self.session() == Key::Quit {
                 self.log.line("quit: back to the normal Kindle UI");
