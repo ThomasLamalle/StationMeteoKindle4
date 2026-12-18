@@ -24,6 +24,14 @@ Raw output: `02-kindle-probe-raw.txt` (serial numbers removed).
 - **Wi-Fi FAILED:** stock `wpa_supplicant.conf` has `ap_scan=2` and wifid has 0 profiles; adding a network through `wpa_cli` stayed DISCONNECTED. Run 2 tries `ap_scan 1` + `key_mgmt WPA-PSK`, then our own `wpa_supplicant` + `udhcpc`.
 - wifid lipc properties exist for `createProfile`, `cmConnect`, `scan` (hash type; option C if run 2 fails).
 
+## Spike run 2 (2026-12-18): Wi-Fi, clock, HTTPS — all PASS
+- **Wi-Fi works with the stock `wpa_supplicant`** (started by wifid with `/etc/wpa_supplicant.conf`, control socket `/var/run/wpa_supplicant`): `wpa_cli -i wlan0 ap_scan 1`, `add_network`, `set_network ssid/psk`, `key_mgmt WPA-PSK`, `scan_ssid 1`, `select_network`, `enable_network`, `reassociate` → **IP in 8 s** (wifid ran DHCP itself; DNS and default route set). Nothing saved to wifid profiles.
+- Turning the radio on/off: `lipc-set-prop com.lab126.cmd wirelessEnable 1/0`.
+- **Clock:** `ntpdate -u pool.ntp.org` works; also set from the HTTP `Date` header with `settimeofday` (both PASS). Then the system date is right (rtc0 written with `hwclock -w`).
+- **HTTPS with rustls** to `api.open-meteo.com`: status 200, JSON forecast received.
+- The on-screen temperature line was not seen: probably redrawn over by the stock UI restarting 5 s later. Not a blocker.
+- `/usr/share/udhcpc/default.script` and `lipc-hash-prop` exist (not needed).
+
 ## Consequences for the plan
 - Rust target: `armv7-unknown-linux-musleabihf` (static) is fine (the CPU has VFP); kernel 2.6.31 is the remaining risk → spike.
 - Time sync: `ntpdate` exists, so the clock can be set before HTTPS without writing our own code (Rust `Date`-header fallback stays as plan B).

@@ -20,7 +20,7 @@
 
 ## Global Constraints
 
-- Screen: 600×800, 16 greys. Content only in the top `usable_height` px (measured in Task 3; default 600); white below.
+- Screen: 600×800, 16 greys. Content only in the top `usable_height` px (measured: **500**); white below.
 - Refresh every 3600 s; no automatic wakes 23:00–06:00 (configurable); button session ends after 60 s idle (configurable).
 - Buttons: power = wake and show page 1 from cache (no Wi-Fi); page buttons = next/previous page, wrapping; Home = refresh; power again or idle = page 1, sleep.
 - Weather from Open-Meteo, behind a `Forecast` trait so another provider can replace it. No account, no key.
@@ -77,9 +77,9 @@ Guide: `docs/setup/01-kindle-jailbreak.md` (button map, steps done on 2026-12-18
 **Files:** `kindle/probe/install.sh`, `kindle/probe/README.md` (done), `docs/setup/02-kindle-facts.md`
 
 - [x] Build KindleTool from source; build `Update_meteo_probe_k4.bin` (`ota2`, `-d kindle4`); copy to the Kindle root.
-- [ ] **User:** Home → Menu → Settings → Menu → Update Your Kindle → OK.
-- [ ] **Check:** `meteo-probe.txt` appears on the USB drive → jailbreak confirmed. If the update is refused ("update failed" or nothing), redo Task 1 and watch for the jailbreak picture.
-- [ ] Record in `02-kindle-facts.md`: firmware, libc, input devices and key event nodes, RTC device, power states, battery tools, Wi-Fi tools (`wpa_cli`, `lipc`), what is missing.
+- [x] **User:** Home → Menu → Settings → Menu → Update Your Kindle → OK.
+- [x] **Check:** `meteo-probe.txt` appeared → jailbreak confirmed (second jailbreak attempt).
+- [x] Record in `02-kindle-facts.md`: firmware, libc, input devices and key event nodes, RTC device, power states, battery tools, Wi-Fi tools (`wpa_cli`, `lipc`), what is missing.
 - [ ] Commit `docs(kindle): device facts from probe`.
 
 ### Task 3: Dev loop, boot hook, calibration
@@ -93,7 +93,7 @@ Guide: `docs/setup/01-kindle-jailbreak.md` (button map, steps done on 2026-12-18
 - [ ] `meteo-kindle calibrate`: numbered lines every 25 px. User reads the last clean line → `usable_height`.
 - [ ] Commit `feat(kindle): install packages, boot hook, calibration`.
 
-### Task 4: Rust and hardware spike
+### Task 4: Rust and hardware spike — DONE 2026-12-18 (all checks PASS with current stable Rust; see `02-kindle-facts.md`)
 
 **Files:** `kindle/spike/kindle-check/`, `docs/setup/04-spike-results.md`
 
@@ -108,7 +108,7 @@ file I/O and rename; run `eips 1 1 "rust ok"`; read `/dev/input/eventN` with a 1
 - [ ] **Stop and report to the user** if a key behaviour is impossible (power switch can't wake from suspend, no HTTPS at all…).
 - [ ] Commit `feat(kindle): spike results`.
 
-### Task 5 (hands-on): Wi-Fi without the screen
+### Task 5 (hands-on): Wi-Fi without the screen — DONE 2026-12-18 (`wpa_cli` with `ap_scan 1`, see `02-kindle-facts.md`)
 
 - [ ] Find where the Kindle stores Wi-Fi profiles (probe facts: `wpa_supplicant` config or `/var/local` profiles via `lipc`).
 - [ ] The install package writes the user's network (name + password from a local, git-ignored `wifi.toml`) there. Never committed.
