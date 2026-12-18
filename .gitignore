@@ -5,3 +5,4 @@ secrets.yaml
 *.duckdb.wal
 *.parquet
 *.img
+wifi.toml

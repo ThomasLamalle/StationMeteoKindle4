@@ -1,0 +1,10 @@
+[package]
+name = "kindle-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+libc = "0.2"
+png = "0.17"
+ureq = { version = "2", default-features = false, features = ["tls"] }
