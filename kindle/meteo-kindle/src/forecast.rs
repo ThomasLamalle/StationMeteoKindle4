@@ -6,27 +6,34 @@ use std::path::Path;
 use std::time::Duration;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
 pub struct Now {
     pub temp: Option<f32>,
     pub feels_like: Option<f32>,
     pub humidity: Option<f32>,
     pub wind_kmh: Option<f32>,
     pub wind_dir: Option<f32>,
+    pub gusts: Option<f32>,
     pub code: Option<u8>,
     pub is_day: bool,
     pub rain_next_hour: Option<f32>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
 pub struct Hour {
     pub ts: i64,
     pub temp: Option<f32>,
     pub precip_mm: Option<f32>,
     pub precip_prob: Option<f32>,
     pub code: Option<u8>,
+    pub wind_kmh: Option<f32>,
+    pub wind_dir: Option<f32>,
+    pub gusts: Option<f32>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
 pub struct Day {
     /// Local midnight, as Unix seconds.
     pub date: i64,
@@ -39,6 +46,7 @@ pub struct Day {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
 pub struct Weather {
     /// 0 = never fetched.
     pub fetched_at: i64,
@@ -80,11 +88,11 @@ impl OpenMeteo {
     pub fn url(&self) -> String {
         format!(
             "{}/v1/forecast?latitude={}&longitude={}\
-             &current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day\
+             &current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day\
              &minutely_15=precipitation&forecast_minutely_15=4\
-             &hourly=temperature_2m,precipitation,precipitation_probability,weather_code\
+             &hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m\
              &daily=temperature_2m_min,temperature_2m_max,precipitation_sum,weather_code,sunrise,sunset\
-             &timezone={}&timeformat=unixtime&forecast_days=6&wind_speed_unit=kmh",
+             &timezone={}&timeformat=unixtime&forecast_days=7&wind_speed_unit=kmh",
             self.base_url.trim_end_matches('/'),
             self.lat,
             self.lon,
@@ -145,6 +153,7 @@ pub fn parse(body: &str, fetched_at: i64) -> Result<Weather, String> {
         humidity: num(cur.get("relative_humidity_2m")),
         wind_kmh: num(cur.get("wind_speed_10m")),
         wind_dir: num(cur.get("wind_direction_10m")),
+        gusts: num(cur.get("wind_gusts_10m")),
         code: code(cur.get("weather_code")),
         is_day: cur.get("is_day").and_then(Value::as_i64) != Some(0),
         rain_next_hour: if rain.is_empty() {
@@ -154,6 +163,11 @@ pub fn parse(body: &str, fetched_at: i64) -> Result<Weather, String> {
         },
     };
 
+    let (hws, hwd, hwg) = (
+        arr(&v, "hourly", "wind_speed_10m"),
+        arr(&v, "hourly", "wind_direction_10m"),
+        arr(&v, "hourly", "wind_gusts_10m"),
+    );
     let (ht, htemp, hrain, hprob, hcode) = (
         arr(&v, "hourly", "time"),
         arr(&v, "hourly", "temperature_2m"),
@@ -171,6 +185,9 @@ pub fn parse(body: &str, fetched_at: i64) -> Result<Weather, String> {
                 precip_mm: num(hrain.get(i)),
                 precip_prob: num(hprob.get(i)),
                 code: code(hcode.get(i)),
+                wind_kmh: num(hws.get(i)),
+                wind_dir: num(hwd.get(i)),
+                gusts: num(hwg.get(i)),
             })
         })
         .collect();
@@ -233,7 +250,7 @@ pub fn refresh(src: &dyn Forecast, cache: &Path, now: i64) -> Result<Weather, St
 #[cfg(test)]
 pub const FIXTURE: &str = include_str!("../tests/fixtures/locmiquelic.json");
 #[cfg(test)]
-pub const FIXTURE_NOW: i64 = 1_797_620_400 + 600;
+pub const FIXTURE_NOW: i64 = 1797627900;
 
 #[cfg(test)]
 mod tests {
@@ -245,8 +262,8 @@ mod tests {
     fn parses_real_answer() {
         let w = parse(FIXTURE, FIXTURE_NOW).unwrap();
         assert_eq!(w.utc_offset, 3600);
-        assert!(w.hourly.len() >= 6 * 24, "{} hours", w.hourly.len());
-        assert_eq!(w.daily.len(), 6);
+        assert!(w.hourly.len() >= 7 * 24, "{} hours", w.hourly.len());
+        assert_eq!(w.daily.len(), 7);
         assert!(w.now.temp.is_some() && w.now.humidity.is_some() && w.now.code.is_some());
         assert!(w.now.rain_next_hour.is_some());
         assert!(w
@@ -366,7 +383,7 @@ mod tests {
             ),
             "{u}"
         );
-        assert!(u.contains("&timezone=Europe%2FParis&timeformat=unixtime&forecast_days=6"));
+        assert!(u.contains("&timezone=Europe%2FParis&timeformat=unixtime&forecast_days=7"));
         assert!(!u.contains(' '));
     }
 }

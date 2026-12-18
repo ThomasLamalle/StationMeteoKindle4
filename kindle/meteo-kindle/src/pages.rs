@@ -1,12 +1,15 @@
-//! The three pages, drawn on a 600×800 canvas, content in the top `usable_height` px.
+//! The three pages (design "B2 meteogram"), drawn on a 600×800 canvas, content in the top `usable_height` px.
+//! Mock-ups: docs/design/page-options-b.html.
 
 use crate::draw::{Align, Canvas, Fonts, H, W};
-use crate::forecast::Weather;
+use crate::forecast::{Hour, Weather};
 use crate::icons;
-use crate::time::{hhmm, local, MONTHS, WEEKDAYS};
+use crate::time::{hhmm, local, WEEKDAYS};
 
 pub const PAGES: usize = 3;
 const DASH: &str = "—";
+const GREY: u8 = 68;
+const LIGHT: u8 = 187;
 
 pub struct Status {
     pub now: i64,
@@ -22,12 +25,6 @@ pub struct Status {
 
 pub fn render(page: usize, w: &Weather, st: &Status, f: &Fonts) -> Canvas {
     let mut c = Canvas::new(W, H);
-    let title = match page {
-        0 => st.place.as_str(),
-        1 => "Next 24 h",
-        _ => "Next 5 days",
-    };
-    header(&mut c, f, title, page, w, st);
     match page {
         0 => now_page(&mut c, w, st, f),
         1 => hours_page(&mut c, w, st, f),
@@ -43,9 +40,17 @@ pub fn deg(t: Option<f32>) -> String {
 pub fn mm(x: Option<f32>) -> String {
     match x {
         None => DASH.into(),
-        Some(x) if x < 0.05 => "0 mm".into(),
-        Some(x) if x < 10.0 => format!("{x:.1} mm"),
-        Some(x) => format!("{x:.0} mm"),
+        Some(x) => format!("{} mm", mm_short(x)),
+    }
+}
+
+fn mm_short(x: f32) -> String {
+    if x < 0.05 {
+        "0".into()
+    } else if x < 10.0 {
+        format!("{x:.1}")
+    } else {
+        format!("{x:.0}")
     }
 }
 
@@ -54,337 +59,653 @@ pub fn compass(deg: f32) -> &'static str {
         [((deg.rem_euclid(360.0) + 22.5) / 45.0) as usize % 8]
 }
 
-fn header(c: &mut Canvas, f: &Fonts, title: &str, page: usize, w: &Weather, st: &Status) {
-    let clock = format!(
-        "{}   {}",
-        hhmm(st.now, w.utc_offset),
-        st.battery.map_or(format!("{DASH}%"), |b| format!("{b}%"))
-    );
-    let right = if st.busy {
-        "updating…".to_string()
-    } else if st.asleep {
-        clock
-    } else {
-        format!("{}/{}   {clock}", page + 1, PAGES)
-    };
-    let (ink, paper) = if st.offline { (255, 0) } else { (0, 255) };
-    if st.offline {
-        c.fill_rect(0.0, 0.0, W as f32, 48.0, 0);
+/// WMO weather code in a few words.
+pub fn describe(code: Option<u8>) -> &'static str {
+    match code {
+        Some(0) => "Clear",
+        Some(1) => "Mostly clear",
+        Some(2) => "Partly cloudy",
+        Some(3) => "Overcast",
+        Some(45 | 48) => "Fog",
+        Some(51..=55) => "Drizzle",
+        Some(56 | 57) => "Freezing drizzle",
+        Some(61..=65) => "Rain",
+        Some(66 | 67) => "Freezing rain",
+        Some(71..=77) => "Snow",
+        Some(80..=82) => "Showers",
+        Some(85 | 86) => "Snow showers",
+        Some(95..=99) => "Thunderstorm",
+        _ => "",
+    }
+}
+
+fn int(x: f32) -> String {
+    format!("{}", x.round() as i32)
+}
+
+// ---- Shared pieces ----
+
+/// Top right, right-aligned at x = 580: [power hint] [time, or offline pill] [battery] [page].
+/// The battery is left out when it does not fit after `left`.
+fn status_line(c: &mut Canvas, f: &Fonts, w: &Weather, st: &Status, page: usize, left: f32) {
+    let (size, base, gap) = (20.0, 38.0, 16.0);
+    let first = if st.busy {
+        ("updating…".to_string(), false)
+    } else if st.offline {
         let since = if w.fetched_at == 0 {
-            "no data".to_string()
+            "no data yet".to_string()
         } else if local(w.fetched_at, w.utc_offset).day == local(st.now, w.utc_offset).day {
-            hhmm(w.fetched_at, w.utc_offset)
+            format!("offline since {}", hhmm(w.fetched_at, w.utc_offset))
         } else {
             format!(
-                "{} {}",
-                WEEKDAYS[local(w.fetched_at, w.utc_offset).wday],
-                hhmm(w.fetched_at, w.utc_offset)
+                "offline since {}",
+                WEEKDAYS[local(w.fetched_at, w.utc_offset).wday]
             )
         };
+        (since, true)
+    } else {
+        (hhmm(st.now, w.utc_offset), false)
+    };
+    let hint_w = Canvas::text_width(&f.m, size, "to interact") + 30.0;
+    let first_w = Canvas::text_width(&f.b, size, &first.0) + if first.1 { 24.0 } else { 0.0 };
+    let page_txt = (!st.asleep).then(|| format!("{}/{}", page + 1, PAGES));
+    let batt = st.battery.map(|b| format!("{b}%"));
+    let width = |t: &Option<String>| {
+        t.as_ref()
+            .map_or(0.0, |t| Canvas::text_width(&f.m, size, t) + gap)
+    };
+    let mut total = first_w + width(&page_txt) + if st.asleep { hint_w + gap } else { 0.0 };
+    let batt = if 580.0 - total - width(&batt) >= left {
+        batt
+    } else {
+        None
+    };
+    total += width(&batt);
+    let _ = total;
+
+    let mut x = 580.0;
+    for t in [page_txt, batt].into_iter().flatten() {
+        x -= c.text(&f.m, size, x, base, &t, 0, Align::Right) + gap;
+    }
+    if first.1 {
+        c.pill(x - first_w, base - 22.0, first_w, 30.0, 0);
         c.text(
-            &f.bold,
-            28.0,
-            12.0,
-            34.0,
-            &format!("OFFLINE · {since}"),
+            &f.b,
+            size,
+            x - first_w / 2.0,
+            base,
+            &first.0,
             255,
-            Align::Left,
+            Align::Center,
         );
     } else {
-        c.text(&f.bold, 32.0, 12.0, 35.0, title, 0, Align::Left);
-        c.fill_rect(0.0, 46.0, W as f32, 3.0, 0);
+        c.text(&f.b, size, x, base, &first.0, 0, Align::Right);
     }
-    let rw = c.text(&f.reg, 26.0, 588.0, 34.0, &right, ink, Align::Right);
-    if st.asleep && !st.busy {
-        let x = 588.0 - rw - 22.0;
-        let tw = c.text(&f.reg, 22.0, x, 32.0, "to interact", ink, Align::Right);
-        icons::power(c, x - tw - 20.0, 24.0, 12.0, 3.5, ink, paper);
+    x -= first_w + gap;
+    if st.asleep {
+        let tw = c.text(&f.m, size, x, base, "to interact", 0, Align::Right);
+        icons::power(c, x - tw - 16.0, base - 7.0, 10.0, 3.0, 0, 255);
     }
 }
 
-fn cell(c: &mut Canvas, f: &Fonts, x: f32, y: f32, label: &str, value: &str) {
-    c.text(&f.reg, 24.0, x, y + 20.0, label, 85, Align::Left);
-    c.text(&f.bold, 40.0, x, y + 60.0, value, 0, Align::Left);
+fn header(c: &mut Canvas, f: &Fonts, title: &str, page: usize, w: &Weather, st: &Status) {
+    let tw = c.text(&f.xb, 26.0, 20.0, 38.0, title, 0, Align::Left);
+    status_line(c, f, w, st, page, 20.0 + tw + 20.0);
 }
 
-fn now_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
-    let n = &w.now;
-    icons::draw(c, n.code, n.is_day, 135.0, 165.0, 200.0);
-    c.text(&f.bold, 230.0, 425.0, 228.0, &deg(n.temp), 0, Align::Center);
+/// An arrow pointing where the wind blows to (it comes `from` degrees).
+fn arrow(c: &mut Canvas, cx: f32, cy: f32, len: f32, from: f32, v: u8, t: f32) {
+    let a = (from + 180.0).to_radians();
+    let (dx, dy) = (a.sin(), -a.cos());
+    let tip = (cx + dx * len / 2.0, cy + dy * len / 2.0);
+    let base = (tip.0 - dx * len * 0.42, tip.1 - dy * len * 0.42);
+    c.line(
+        cx - dx * len / 2.0,
+        cy - dy * len / 2.0,
+        base.0 + dx * 2.0,
+        base.1 + dy * 2.0,
+        t,
+        v,
+    );
+    let (px, py, hw) = (-dy, dx, len * 0.27);
+    c.fill_poly(
+        &[
+            tip,
+            (base.0 + px * hw, base.1 + py * hw),
+            (base.0 - px * hw, base.1 - py * hw),
+        ],
+        v,
+    );
+}
+
+/// A temperature label: black pill (or outlined) centred on (cx, cy).
+/// Skipped when it would overlap one in `placed`.
+fn bubble(
+    c: &mut Canvas,
+    f: &Fonts,
+    placed: &mut Vec<(f32, f32, f32)>,
+    cx: f32,
+    cy: f32,
+    txt: &str,
+    filled: bool,
+) {
+    let w = Canvas::text_width(&f.xb, 22.0, txt) + 22.0;
+    let x = (cx - w / 2.0).clamp(2.0, 598.0 - w);
+    if placed
+        .iter()
+        .any(|&(px, py, pw)| x < px + pw + 4.0 && px < x + w + 4.0 && (cy - py).abs() < 36.0)
+    {
+        return;
+    }
+    placed.push((x, cy, w));
+    c.pill(x, cy - 16.0, w, 32.0, 0);
+    if !filled {
+        c.pill(x + 3.0, cy - 13.0, w - 6.0, 26.0, 255);
+    }
     c.text(
-        &f.reg,
-        34.0,
-        425.0,
-        272.0,
-        &format!("feels like {}", deg(n.feels_like)),
-        0,
+        &f.xb,
+        22.0,
+        x + w / 2.0,
+        cy + 8.0,
+        txt,
+        if filled { 255 } else { 0 },
         Align::Center,
     );
-    c.fill_rect(12.0, 290.0, 576.0, 2.0, 170);
+}
 
-    let today = w.day_of(st.now).or(w.daily.first());
-    let wind = match (n.wind_kmh, n.wind_dir) {
-        (Some(s), Some(d)) => format!("{} km/h {}", s.round() as i32, compass(d)),
-        (Some(s), None) => format!("{} km/h", s.round() as i32),
-        _ => DASH.into(),
-    };
-    let sun = today.and_then(|d| {
-        Some(format!(
-            "{} – {}",
-            hhmm(d.sunrise?, w.utc_offset),
-            hhmm(d.sunset?, w.utc_offset)
-        ))
-    });
-    let (x0, x1) = (16.0, 316.0);
-    cell(
-        c,
-        f,
-        x0,
-        298.0,
-        "Humidity",
-        &n.humidity
-            .map_or(DASH.into(), |h| format!("{}%", h.round() as i32)),
-    );
-    cell(c, f, x0, 364.0, "Wind", &wind);
-    cell(c, f, x0, 430.0, "Rain next hour", &mm(n.rain_next_hour));
-    cell(
-        c,
-        f,
-        x1,
-        298.0,
-        "Today",
-        &format!(
-            "{} / {}",
-            deg(today.and_then(|d| d.tmin)),
-            deg(today.and_then(|d| d.tmax))
-        ),
-    );
-    cell(
-        c,
-        f,
-        x1,
-        364.0,
-        "Sunrise – sunset",
-        &sun.unwrap_or(DASH.into()),
-    );
-    cell(
-        c,
-        f,
-        x1,
-        430.0,
-        "Rain today",
-        &mm(today.and_then(|d| d.precip_mm)),
-    );
+/// Grey for a rain rate in mm per hour: darker = heavier.
+fn rain_grey(per_hour: f32) -> u8 {
+    match per_hour {
+        x if x < 1.0 => 187,
+        x if x < 2.0 => 153,
+        x if x < 4.0 => 119,
+        _ => 68,
+    }
+}
+
+/// Rain bars from x0 to x1 standing on `base`, dotted scale lines at `grid` mm, values on the peaks.
+#[allow(clippy::too_many_arguments)]
+fn rain_bars(
+    c: &mut Canvas,
+    f: &Fonts,
+    x0: f32,
+    x1: f32,
+    base: f32,
+    height: f32,
+    vals: &[f32],
+    max: f32,
+    grid: &[f32],
+    hours_per_bar: f32,
+    unit: &str,
+) {
+    let bw = (x1 - x0) / vals.len().max(1) as f32;
+    for &g in grid {
+        let y = (base - g / max * height).round();
+        let mut x = x0;
+        while x < x1 {
+            c.fill_rect(x, y, 3.0, 2.0, LIGHT);
+            x += 8.0;
+        }
+        c.text(
+            &f.sb,
+            18.0,
+            x1 + 4.0,
+            y + 6.0,
+            &format!("{} mm", g),
+            GREY,
+            Align::Left,
+        );
+    }
+    c.text(&f.sb, 18.0, x1 + 4.0, base + 18.0, unit, GREY, Align::Left);
+    for (i, &v) in vals.iter().enumerate() {
+        let h = v.min(max) / max * height;
+        if h > 1.0 {
+            c.fill_rect(
+                x0 + i as f32 * bw + bw * 0.12,
+                base - h,
+                bw * 0.76,
+                h,
+                rain_grey(v / hours_per_bar),
+            );
+        }
+        let prev = if i > 0 { vals[i - 1] } else { 0.0 };
+        let next = vals.get(i + 1).copied().unwrap_or(0.0);
+        if v >= hours_per_bar.min(3.0) && v >= prev && v > next {
+            c.text(
+                &f.xb,
+                20.0,
+                x0 + i as f32 * bw + bw / 2.0,
+                base - h - 6.0,
+                &mm_short(v),
+                0,
+                Align::Center,
+            );
+        }
+    }
+    c.fill_rect(x0, base, x1 - x0, 3.0, 0);
 }
 
 fn no_data(c: &mut Canvas, f: &Fonts, what: &str) {
-    c.text(&f.bold, 40.0, 300.0, 270.0, what, 85, Align::Center);
+    c.text(&f.xb, 34.0, 300.0, 270.0, what, GREY, Align::Center);
 }
 
-fn hours_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
-    let start = st.now - st.now.rem_euclid(3600);
-    let hrs: Vec<_> = w.hourly.iter().filter(|h| h.ts >= start).take(25).collect();
-    let temps: Vec<f32> = hrs.iter().filter_map(|h| h.temp).collect();
-    if hrs.len() < 2 || temps.is_empty() {
-        return no_data(c, f, "No hourly forecast");
-    }
-    let (gx0, gx1, ty0, ty1) = (72.0f32, 578.0f32, 140.0f32, 322.0f32);
-    let step = (gx1 - gx0) / (hrs.len() - 1) as f32;
-    let x = |i: usize| gx0 + i as f32 * step;
-    let (tmin, tmax) = temps
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(a, b), &t| (a.min(t), b.max(t)));
-    let (mut lo, mut hi) = ((tmin - 1.0).floor(), (tmax + 1.0).ceil());
-    if hi - lo < 6.0 {
-        let pad = ((6.0 - (hi - lo)) / 2.0).ceil();
-        lo -= pad;
-        hi += pad;
-    }
-    let ty = |t: f32| ty1 - (t - lo) / (hi - lo) * (ty1 - ty0);
+// ---- Page 1: now ----
 
-    // Grid: horizontal every 1/2/5/10 degrees, vertical every 3 hours.
-    let gs = [1.0f32, 2.0, 5.0, 10.0]
-        .into_iter()
-        .find(|g| (hi - lo) / g <= 5.0)
-        .unwrap_or(20.0);
-    let mut g = (lo / gs).ceil() * gs;
-    while g <= hi {
-        c.fill_rect(gx0, ty(g).round(), gx1 - gx0, 1.0, 190);
-        c.text(
-            &f.reg,
-            22.0,
-            gx0 - 8.0,
-            ty(g) + 8.0,
-            &format!("{}°", g as i32),
-            60,
-            Align::Right,
-        );
-        g += gs;
-    }
-    for (i, h) in hrs.iter().enumerate() {
-        let l = local(h.ts, w.utc_offset);
-        if !l.hour.is_multiple_of(3) {
-            continue;
-        }
-        let midnight = l.hour == 0;
-        c.fill_rect(
-            x(i).round() - 1.0,
-            ty0 - 6.0,
-            if midnight { 3.0 } else { 1.0 },
-            ty1 - ty0 + 12.0,
-            if midnight { 60 } else { 200 },
-        );
-        let label = if midnight {
-            WEEKDAYS[l.wday].to_string()
-        } else {
-            format!("{}h", l.hour)
-        };
-        c.text(
-            if midnight { &f.bold } else { &f.reg },
-            22.0,
-            x(i),
-            352.0,
-            &label,
-            0,
-            Align::Center,
-        );
-        icons::draw(c, h.code, w.is_day_at(h.ts + 1800), x(i), 82.0, 48.0);
-    }
-
-    // Temperature curve, with the highest and lowest values written on it.
-    for i in 1..hrs.len() {
-        if let (Some(a), Some(b)) = (hrs[i - 1].temp, hrs[i].temp) {
-            c.line(x(i - 1), ty(a), x(i), ty(b), 5.0, 0);
-        }
-    }
-    let pos = |want: f32| hrs.iter().position(|h| h.temp == Some(want)).unwrap_or(0);
-    let (imax, imin) = (pos(tmax), pos(tmin));
-    let clampx = |v: f32| v.clamp(gx0 + 20.0, gx1 - 20.0);
+fn now_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
+    let n = &w.now;
+    c.fill_rect(0.0, 0.0, 280.0, 500.0, 0);
+    c.text(&f.b, 22.0, 22.0, 40.0, &st.place, 255, Align::Left);
+    icons::draw(c, n.code, n.is_day, 140.0, 140.0, 120.0, 255, 0);
+    let t = deg(n.temp);
+    let size = (140.0 * 250.0 / Canvas::text_width(&f.k, 140.0, &t)).min(140.0);
+    c.text(&f.k, size, 140.0, 345.0, &t, 255, Align::Center);
     c.text(
-        &f.bold,
-        30.0,
-        clampx(x(imax)),
-        ty(tmax) - 12.0,
-        &deg(Some(tmax)),
-        0,
+        &f.sb,
+        28.0,
+        140.0,
+        400.0,
+        describe(n.code),
+        255,
         Align::Center,
     );
-    if imin != imax {
-        c.text(
-            &f.bold,
-            30.0,
-            clampx(x(imin)),
-            ty(tmin) + 36.0,
-            &deg(Some(tmin)),
-            0,
-            Align::Center,
-        );
-    }
-
-    // Rain bars.
-    let (ry0, ry1) = (396.0f32, 466.0f32);
-    let rain: Vec<f32> = hrs.iter().map(|h| h.precip_mm.unwrap_or(0.0)).collect();
-    let total: f32 = rain[1..].iter().sum();
-    let peak = rain.iter().cloned().fold(0.0f32, f32::max);
-    c.text(&f.reg, 22.0, 12.0, 388.0, "Rain", 60, Align::Left);
-    if peak < 0.05 {
-        c.text(
-            &f.reg,
-            30.0,
-            325.0,
-            432.0,
-            "No rain expected",
-            85,
-            Align::Center,
-        );
-    } else {
-        let scale = peak.max(2.0);
-        for (i, mmv) in rain.iter().enumerate().skip(1) {
-            let hgt = mmv / scale * (ry1 - ry0);
-            if hgt > 0.5 {
-                c.fill_rect(x(i - 1) + step * 0.12, ry1 - hgt, step * 0.76, hgt, 70);
-            }
-        }
-        c.text(
-            &f.reg,
-            22.0,
-            gx1,
-            388.0,
-            &format!("max {}/h", mm(Some(peak))),
-            60,
-            Align::Right,
-        );
-    }
-    c.fill_rect(gx0, ry1, gx1 - gx0, 2.0, 0);
     c.text(
-        &f.bold,
-        26.0,
-        12.0,
-        496.0,
-        &format!("Next 24 h: {}", mm(Some(total))),
+        &f.m,
+        24.0,
+        140.0,
+        436.0,
+        &format!("feels like {}", deg(n.feels_like)),
+        LIGHT,
+        Align::Center,
+    );
+    status_line(c, f, w, st, 0, 300.0);
+
+    let x = 304.0;
+    // Wind
+    match n.wind_kmh {
+        Some(s) => {
+            if let Some(d) = n.wind_dir {
+                arrow(c, x + 20.0, 88.0, 42.0, d, 0, 5.0);
+            }
+            let sw = c.text(&f.xb, 44.0, x + 50.0, 105.0, &int(s), 0, Align::Left);
+            c.text(&f.sb, 22.0, x + 56.0 + sw, 105.0, "km/h", 0, Align::Left);
+        }
+        None => drop(c.text(&f.xb, 44.0, x, 105.0, DASH, 0, Align::Left)),
+    }
+    let mut wl = String::from("wind");
+    if let Some(d) = n.wind_dir {
+        wl += &format!(" from {}", compass(d));
+    }
+    if let Some(g) = n.gusts {
+        wl += &format!(", gusts {}", int(g));
+    }
+    c.text(&f.m, 20.0, x, 134.0, &wl, 0, Align::Left);
+
+    // Today's min and max
+    let today = w.day_of(st.now).or(w.daily.first());
+    let lo = c.text(
+        &f.xb,
+        40.0,
+        x,
+        190.0,
+        &deg(today.and_then(|d| d.tmin)),
         0,
         Align::Left,
     );
+    c.text(&f.m, 20.0, x, 214.0, "min", GREY, Align::Left);
+    let hx = x + lo.max(60.0) + 36.0;
+    c.text(
+        &f.xb,
+        40.0,
+        hx,
+        190.0,
+        &deg(today.and_then(|d| d.tmax)),
+        0,
+        Align::Left,
+    );
+    c.text(&f.m, 20.0, hx, 214.0, "max today", GREY, Align::Left);
+
+    // Rain, next 12 hours
+    c.text(&f.b, 20.0, x, 254.0, "Rain, next 12 hours", 0, Align::Left);
+    let start = st.now - st.now.rem_euclid(3600);
+    let next: Vec<&Hour> = w.hourly.iter().filter(|h| h.ts > start).take(12).collect();
+    if next.is_empty() {
+        c.text(&f.xb, 28.0, x, 330.0, DASH, GREY, Align::Left);
+    } else {
+        let vals: Vec<f32> = next.iter().map(|h| h.precip_mm.unwrap_or(0.0)).collect();
+        let (x1, base) = (530.0, 370.0);
+        rain_bars(
+            c,
+            f,
+            x,
+            x1,
+            base,
+            92.0,
+            &vals,
+            3.0,
+            &[1.0, 2.0, 3.0],
+            1.0,
+            "per h",
+        );
+        let bw = (x1 - x) / vals.len() as f32;
+        for (i, h) in next.iter().enumerate() {
+            if i % 3 == 0 {
+                // A bar covers the hour before its time stamp: label its start.
+                let l = local(h.ts - 3600, w.utc_offset);
+                c.text(
+                    &f.sb,
+                    20.0,
+                    x + i as f32 * bw,
+                    398.0,
+                    &format!("{}h", l.hour),
+                    0,
+                    Align::Left,
+                );
+            }
+        }
+    }
+
+    // Bottom facts
+    c.text(
+        &f.xb,
+        32.0,
+        x,
+        446.0,
+        &mm(today.and_then(|d| d.precip_mm)),
+        0,
+        Align::Left,
+    );
+    c.text(&f.m, 20.0, x, 472.0, "rain today", GREY, Align::Left);
+    c.text(
+        &f.xb,
+        32.0,
+        x + 150.0,
+        446.0,
+        &n.humidity.map_or(DASH.into(), |h| format!("{}%", int(h))),
+        0,
+        Align::Left,
+    );
+    c.text(&f.m, 20.0, x + 150.0, 472.0, "humidity", GREY, Align::Left);
+}
+
+// ---- Pages 2 and 3: meteograms ----
+
+/// How a meteogram groups the hours: page 2 shows every hour, page 3 zooms out to 5 days.
+struct Zoom {
+    /// Temperature curve: one point every N hours.
+    temp_step: usize,
+    /// Rain: one bar per N hours.
+    rain_step: usize,
+    rain_max: f32,
+    rain_grid: &'static [f32],
+    rain_unit: &'static str,
+    /// Wind: one arrow per N hours.
+    wind_step: usize,
+    days: bool,
+}
+
+const X0: f32 = 40.0;
+const X1: f32 = 530.0;
+
+fn meteogram(c: &mut Canvas, w: &Weather, f: &Fonts, hrs: &[&Hour], z: &Zoom) {
+    let n = hrs.len();
+    let x = |i: f32| X0 + i * (X1 - X0) / (n - 1) as f32;
+    let temps: Vec<f32> = hrs.iter().filter_map(|h| h.temp).collect();
+    let (tmin, tmax) = temps
+        .iter()
+        .fold((f32::MAX, f32::MIN), |(a, b), &t| (a.min(t), b.max(t)));
+    let (lo, hi) = ((tmin - 1.0).floor(), (tmax + 1.0).ceil());
+    let y = |t: f32| 180.0 - (t - lo) / (hi - lo) * 84.0;
+    let off = w.utc_offset;
+
+    // Day boundaries and the time axis.
+    for (i, h) in hrs.iter().enumerate() {
+        let l = local(h.ts, off);
+        if z.days && l.hour == 0 && i > 0 && i + 1 < n {
+            c.fill_rect(x(i as f32) - 1.0, 52.0, 2.0, 296.0, LIGHT);
+        }
+        if !z.days && (i == 0 || (l.hour.is_multiple_of(3) && i > 1)) {
+            let label = if i == 0 {
+                "now".to_string()
+            } else if l.hour == 0 {
+                WEEKDAYS[l.wday].to_string()
+            } else {
+                format!("{}h", l.hour)
+            };
+            c.text(
+                if l.hour == 0 { &f.k } else { &f.sb },
+                20.0,
+                x(i as f32),
+                220.0,
+                &label,
+                0,
+                Align::Center,
+            );
+        }
+    }
+    if z.days {
+        for d in 0..(n - 1) / 24 {
+            let mid = hrs[d * 24].ts + 12 * 3600;
+            let l = local(mid, off);
+            let cx = x(d as f32 * 24.0 + 12.0);
+            c.text(
+                &f.xb,
+                22.0,
+                cx,
+                220.0,
+                &format!("{} {}", WEEKDAYS[l.wday], l.day),
+                0,
+                Align::Center,
+            );
+            icons::draw(
+                c,
+                w.day_of(mid).and_then(|d| d.code),
+                true,
+                cx,
+                64.0,
+                34.0,
+                0,
+                255,
+            );
+        }
+    } else {
+        for i in (0..n.saturating_sub(3)).filter(|&i| local(hrs[i].ts, off).hour.is_multiple_of(3)) {
+            let h = hrs[i + 1];
+            icons::draw(
+                c,
+                h.code,
+                w.is_day_at(h.ts),
+                x(i as f32 + 1.5),
+                64.0,
+                30.0,
+                0,
+                255,
+            );
+        }
+    }
+
+    // Temperature curve and its labels.
+    let mut placed = Vec::new();
+    let pts: Vec<(f32, f32)> = hrs
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| i % z.temp_step == 0 || *i == n - 1)
+        .filter_map(|(i, h)| Some((x(i as f32), y(h.temp?))))
+        .collect();
+    for p in pts.windows(2) {
+        c.line(p[0].0, p[0].1, p[1].0, p[1].1, 5.0, 0);
+    }
+    if z.days {
+        for d in 0..(n - 1) / 24 {
+            let day = &hrs[d * 24..(d * 24 + 24).min(n)];
+            let pick = |want_max: bool| {
+                day.iter()
+                    .enumerate()
+                    .filter_map(|(i, h)| Some((i, h.temp?)))
+                    .reduce(|a, b| {
+                        if (b.1 > a.1) == want_max && b.1 != a.1 {
+                            b
+                        } else {
+                            a
+                        }
+                    })
+            };
+            if let (Some((imax, tmx)), Some((imin, tmn))) = (pick(true), pick(false)) {
+                bubble(
+                    c,
+                    f,
+                    &mut placed,
+                    x((d * 24 + imin) as f32),
+                    y(tmn),
+                    &deg(Some(tmn)),
+                    false,
+                );
+                bubble(
+                    c,
+                    f,
+                    &mut placed,
+                    x((d * 24 + imax) as f32),
+                    y(tmx),
+                    &deg(Some(tmx)),
+                    true,
+                );
+            }
+        }
+    } else {
+        for (i, h) in hrs.iter().enumerate() {
+            if i % 6 == 3 {
+                if let Some(t) = h.temp {
+                    bubble(c, f, &mut placed, x(i as f32), y(t), &deg(Some(t)), true);
+                }
+            }
+        }
+    }
+
+    // Rain: one bar per group of hours; a value covers the hour before its time stamp.
+    let vals: Vec<f32> = hrs[1..]
+        .chunks(z.rain_step)
+        .map(|g| g.iter().map(|h| h.precip_mm.unwrap_or(0.0)).sum())
+        .collect();
+    rain_bars(
+        c,
+        f,
+        X0,
+        X1,
+        340.0,
+        100.0,
+        &vals,
+        z.rain_max,
+        z.rain_grid,
+        z.rain_step as f32,
+        z.rain_unit,
+    );
+
+    // Wind: strongest speed and gust of each group, arrow of the strongest hour.
+    let mut strongest_gust = 0.0f32;
+    for (k, g) in hrs[1..].chunks(z.wind_step).enumerate() {
+        let Some(top) = g
+            .iter()
+            .filter(|h| h.wind_kmh.is_some())
+            .max_by(|a, b| a.wind_kmh.partial_cmp(&b.wind_kmh).unwrap())
+        else {
+            continue;
+        };
+        let cx = x(k as f32 * z.wind_step as f32 + g.len() as f32 / 2.0 + 0.5);
+        if let Some(d) = top.wind_dir {
+            arrow(c, cx, 376.0, 28.0, d, 0, 4.0);
+        }
+        c.text(
+            &f.xb,
+            22.0,
+            cx,
+            418.0,
+            &int(top.wind_kmh.unwrap_or(0.0)),
+            0,
+            Align::Center,
+        );
+        if let Some(gust) = g.iter().filter_map(|h| h.gusts).reduce(f32::max) {
+            strongest_gust = strongest_gust.max(gust);
+            if gust >= 70.0 {
+                let gw = Canvas::text_width(&f.xb, 18.0, &int(gust)) + 16.0;
+                c.pill(cx - gw / 2.0, 425.0, gw, 22.0, 0);
+                c.text(&f.xb, 18.0, cx, 442.0, &int(gust), 255, Align::Center);
+            } else {
+                c.text(&f.m, 18.0, cx, 442.0, &int(gust), GREY, Align::Center);
+            }
+        }
+    }
+    c.text(&f.sb, 18.0, X1 + 4.0, 418.0, "km/h", GREY, Align::Left);
+    c.text(&f.sb, 18.0, X1 + 4.0, 442.0, "gusts", GREY, Align::Left);
+
+    let total: f32 = vals.iter().sum();
+    let span = if z.days {
+        format!(" in {} days", (n - 1) / 24)
+    } else {
+        " in 24 h".to_string()
+    };
+    c.text(
+        &f.xb,
+        24.0,
+        20.0,
+        488.0,
+        &format!("{} of rain{}", mm(Some(total)), span),
+        0,
+        Align::Left,
+    );
+    if strongest_gust > 0.0 {
+        c.text(
+            &f.xb,
+            24.0,
+            580.0,
+            488.0,
+            &format!("gusts up to {} km/h", int(strongest_gust)),
+            0,
+            Align::Right,
+        );
+    }
+}
+
+fn hours_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
+    header(c, f, "Next 24 hours", 1, w, st);
+    let start = st.now - st.now.rem_euclid(3600);
+    let hrs: Vec<&Hour> = w.hourly.iter().filter(|h| h.ts >= start).take(25).collect();
+    if hrs.len() < 4 || hrs.iter().all(|h| h.temp.is_none()) {
+        return no_data(c, f, "No hourly forecast");
+    }
+    let z = Zoom {
+        temp_step: 1,
+        rain_step: 1,
+        rain_max: 3.0,
+        rain_grid: &[1.0, 2.0, 3.0],
+        rain_unit: "per h",
+        wind_step: 3,
+        days: false,
+    };
+    meteogram(c, w, f, &hrs, &z);
 }
 
 fn days_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
-    let days: Vec<_> = w.daily.iter().filter(|d| d.date > st.now).take(5).collect();
-    if days.is_empty() {
+    header(c, f, "Next 5 days", 2, w, st);
+    let Some(first) = w.daily.iter().find(|d| d.date > st.now) else {
+        return no_data(c, f, "No daily forecast");
+    };
+    let hrs: Vec<&Hour> = w
+        .hourly
+        .iter()
+        .filter(|h| h.ts >= first.date && h.ts <= first.date + 5 * 86_400)
+        .collect();
+    if hrs.len() < 25 || hrs.iter().all(|h| h.temp.is_none()) {
         return no_data(c, f, "No daily forecast");
     }
-    for (i, d) in days.iter().enumerate() {
-        let y0 = 52.0 + i as f32 * 89.0;
-        let l = local(d.date, w.utc_offset);
-        c.text(
-            &f.bold,
-            36.0,
-            14.0,
-            y0 + 44.0,
-            WEEKDAYS[l.wday],
-            0,
-            Align::Left,
-        );
-        c.text(
-            &f.reg,
-            24.0,
-            14.0,
-            y0 + 76.0,
-            &format!("{} {}", l.day, MONTHS[(l.month - 1) as usize]),
-            70,
-            Align::Left,
-        );
-        icons::draw(c, d.code, true, 175.0, y0 + 44.0, 74.0);
-        c.text(
-            &f.bold,
-            50.0,
-            330.0,
-            y0 + 62.0,
-            &deg(d.tmax),
-            0,
-            Align::Right,
-        );
-        c.text(
-            &f.reg,
-            40.0,
-            425.0,
-            y0 + 62.0,
-            &deg(d.tmin),
-            85,
-            Align::Right,
-        );
-        c.text(
-            &f.reg,
-            30.0,
-            588.0,
-            y0 + 58.0,
-            &mm(d.precip_mm),
-            0,
-            Align::Right,
-        );
-        if i + 1 < days.len() {
-            c.fill_rect(12.0, y0 + 88.0, 576.0, 1.0, 170);
-        }
-    }
+    let z = Zoom {
+        temp_step: 3,
+        rain_step: 6,
+        rain_max: 6.0,
+        rain_grid: &[2.0, 4.0, 6.0],
+        rain_unit: "per 6 h",
+        wind_step: 12,
+        days: true,
+    };
+    meteogram(c, w, f, &hrs, &z);
 }
 
 #[cfg(test)]
@@ -393,22 +714,15 @@ mod tests {
     use crate::draw::decode_png;
     use crate::forecast::{parse, FIXTURE, FIXTURE_NOW};
 
-    fn status(offline: bool) -> Status {
+    fn status(offline: bool, asleep: bool) -> Status {
         Status {
             now: FIXTURE_NOW,
             battery: Some(96),
             offline,
             place: "Locmiquélic".into(),
-            busy: offline,
-            asleep: !offline,
+            busy: false,
+            asleep,
         }
-    }
-
-    fn ink_rows(c: &Canvas) -> (u32, u32) {
-        let rows: Vec<u32> = (0..c.h)
-            .filter(|&y| (0..c.w).any(|x| c.get(x, y) < 200))
-            .collect();
-        (rows[0], *rows.last().unwrap())
     }
 
     #[test]
@@ -416,10 +730,13 @@ mod tests {
         let f = Fonts::load();
         let w = parse(FIXTURE, FIXTURE_NOW).unwrap();
         for weather in [w, Weather::default()] {
-            for offline in [false, true] {
+            for (offline, asleep) in [(false, false), (true, false), (false, true), (true, true)] {
                 for p in 0..PAGES {
-                    let c = render(p, &weather, &status(offline), &f);
-                    let (_, last) = ink_rows(&c);
+                    let c = render(p, &weather, &status(offline, asleep), &f);
+                    let last = (0..c.h)
+                        .rev()
+                        .find(|&y| (0..c.w).any(|x| c.get(x, y) < 200))
+                        .unwrap();
                     assert!(last < 500, "page {p} draws down to y={last}");
                     let (_, _, px) = decode_png(&c.to_png(500));
                     assert!(px[500 * 600..].iter().all(|&v| v == 255));
@@ -441,5 +758,6 @@ mod tests {
             (compass(0.0), compass(210.0), compass(350.0), compass(-90.0)),
             ("N", "SW", "N", "W")
         );
+        assert_eq!((describe(Some(61)), describe(None)), ("Rain", ""));
     }
 }

@@ -1,23 +1,36 @@
 //! A tiny 8-bit grey canvas with anti-aliased shapes and text, written to PNG for `eips`.
 
-use ab_glyph::{point, Font, FontRef, PxScale, ScaleFont};
+use ab_glyph::{point, Font, FontRef, PxScale, ScaleFont, VariableFont};
 
 pub const W: u32 = 600;
 pub const H: u32 = 800;
 
-static BOLD: &[u8] = include_bytes!("../assets/NotoSans-Bold.ttf");
-static REGULAR: &[u8] = include_bytes!("../assets/NotoSans-Regular.ttf");
+/// Adwaita Sans (Inter), a variable font: one file, every weight.
+static ADWAITA: &[u8] = include_bytes!("../assets/AdwaitaSans.ttf");
 
+/// The weights the pages use: medium, semibold, bold, extra-bold, black.
 pub struct Fonts {
-    pub bold: FontRef<'static>,
-    pub reg: FontRef<'static>,
+    pub m: FontRef<'static>,
+    pub sb: FontRef<'static>,
+    pub b: FontRef<'static>,
+    pub xb: FontRef<'static>,
+    pub k: FontRef<'static>,
+}
+
+fn weight(w: f32) -> FontRef<'static> {
+    let mut f = FontRef::try_from_slice(ADWAITA).expect("font");
+    f.set_variation(b"wght", w);
+    f
 }
 
 impl Fonts {
     pub fn load() -> Fonts {
         Fonts {
-            bold: FontRef::try_from_slice(BOLD).expect("bold font"),
-            reg: FontRef::try_from_slice(REGULAR).expect("regular font"),
+            m: weight(500.0),
+            sb: weight(600.0),
+            b: weight(700.0),
+            xb: weight(800.0),
+            k: weight(900.0),
         }
     }
 }
@@ -97,6 +110,14 @@ impl Canvas {
             let cy = (py + 0.5 - y).min(y + h - (py - 0.5)).min(1.0);
             cx.min(cy)
         });
+    }
+
+    /// A rounded bar with fully round ends.
+    pub fn pill(&mut self, x: f32, y: f32, w: f32, h: f32, v: u8) {
+        let r = h / 2.0;
+        self.fill_rect(x + r, y, (w - h).max(0.0), h, v);
+        self.fill_circle(x + r, y + r, r - 0.5, v);
+        self.fill_circle(x + w - r, y + r, r - 0.5, v);
     }
 
     pub fn fill_circle(&mut self, cx: f32, cy: f32, r: f32, v: u8) {
@@ -285,7 +306,7 @@ mod tests {
         c.fill_circle(10.0, 10.0, 30.0, 0); // partly outside: no panic
         c.fill_poly(&[(50.0, 0.0), (99.0, 59.0), (60.0, 80.0)], 0);
         let f = Fonts::load();
-        let w = c.text(&f.bold, 40.0, 50.0, 50.0, "12°", 0, Align::Center);
+        let w = c.text(&f.xb, 40.0, 50.0, 50.0, "12°", 0, Align::Center);
         assert!(w > 40.0 && w < 100.0, "{w}");
         assert_eq!(c.get(10, 10), 0);
     }
