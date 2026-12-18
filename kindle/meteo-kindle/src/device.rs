@@ -106,7 +106,8 @@ pub fn stock_ui(on: bool, log: &Logger) {
     let cmds: &[&str] = if on {
         &[
             "lipc-set-prop com.lab126.powerd preventScreenSaver 0",
-            "/etc/init.d/framework start",
+            // In the foreground this never returns while the UI runs: start it detached.
+            "(/etc/init.d/framework start >/dev/null 2>&1 &)",
         ]
     } else {
         &[

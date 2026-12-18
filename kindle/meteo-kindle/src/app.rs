@@ -185,6 +185,7 @@ impl App {
         device::clear_alarm();
         device::show_text(20, "Press Power to come back to the weather.");
         device::stock_ui(true, &self.log);
+        std::thread::sleep(Duration::from_secs(20)); // let the normal UI come up
         let log = &self.log;
         let mut last = String::new();
         let mut was_active = false;
