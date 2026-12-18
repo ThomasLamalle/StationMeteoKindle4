@@ -13,6 +13,6 @@ sed "s/^interval_s = [0-9]*/interval_s = ${INTERVAL:-3600}/" kindle/pkg/config.t
 FILES="install.sh meteo-kindle config.toml"
 if [ -f wifi.toml ]; then cp wifi.toml "$OUT/install/"; FILES="$FILES wifi.toml"; fi
 cp kindle/pkg/uninstall.sh "$OUT/uninstall/"
-(cd "$OUT/install" && "$KT" create ota2 -d kindle4 $FILES ../Update_meteo_install_k4.bin)
-(cd "$OUT/uninstall" && "$KT" create ota2 -d kindle4 uninstall.sh ../Update_meteo_uninstall_k4.bin)
+(cd "$OUT/install" && "$KT" create ota2 -d kindle4 $FILES ../Update_meteo_install_k4.bin </dev/null)
+(cd "$OUT/uninstall" && "$KT" create ota2 -d kindle4 uninstall.sh ../Update_meteo_uninstall_k4.bin </dev/null)
 ls -la "$OUT"/*.bin
