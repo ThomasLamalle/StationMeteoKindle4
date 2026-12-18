@@ -1,0 +1,7 @@
+.superpowers/
+target/
+secrets.yaml
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.img
