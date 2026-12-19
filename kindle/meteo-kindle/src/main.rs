@@ -41,7 +41,9 @@ fn run(config_path: &str) -> Result<(), String> {
 
 fn render_fake(fixture: &str, now: i64, out: &Path) -> Result<(), String> {
     let body = std::fs::read_to_string(fixture).map_err(|e| format!("{fixture}: {e}"))?;
-    let w = forecast::parse(&body, now)?;
+    let mut w = forecast::parse(&body, now)?;
+    // The fixture is a forecast answer only: fake a sea temperature for the preview.
+    w.now.sea_temp = Some(12.4);
     let f = draw::Fonts::load();
     let cfg = config::Config::default();
     std::fs::create_dir_all(out).map_err(|e| e.to_string())?;

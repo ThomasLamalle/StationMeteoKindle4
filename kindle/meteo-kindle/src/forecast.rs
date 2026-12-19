@@ -17,6 +17,8 @@ pub struct Now {
     pub code: Option<u8>,
     pub is_day: bool,
     pub rain_next_hour: Option<f32>,
+    /// Sea surface temperature at the configured sea point (Marine API).
+    pub sea_temp: Option<f32>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -78,6 +80,9 @@ pub trait Forecast {
 
 pub struct OpenMeteo {
     pub base_url: String,
+    pub marine_url: String,
+    pub sea_lat: f64,
+    pub sea_lon: f64,
     pub lat: f64,
     pub lon: f64,
     pub timezone: String,
@@ -101,6 +106,34 @@ impl OpenMeteo {
     }
 }
 
+impl OpenMeteo {
+    pub fn marine_url(&self) -> String {
+        format!(
+            "{}/v1/marine?latitude={}&longitude={}&current=sea_surface_temperature&timezone={}&timeformat=unixtime",
+            self.marine_url.trim_end_matches('/'),
+            self.sea_lat,
+            self.sea_lon,
+            self.timezone.replace('/', "%2F")
+        )
+    }
+
+    fn fetch_sea(&self, agent: &ureq::Agent) -> Option<f32> {
+        let body = agent
+            .get(&self.marine_url())
+            .call()
+            .ok()?
+            .into_string()
+            .ok()?;
+        parse_sea(&body)
+    }
+}
+
+/// Sea surface temperature from a Marine API answer; `None` if absent or null.
+pub fn parse_sea(body: &str) -> Option<f32> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    num(v.get("current")?.get("sea_surface_temperature"))
+}
+
 impl Forecast for OpenMeteo {
     fn fetch(&self, now: i64) -> Result<Weather, String> {
         let agent = ureq::AgentBuilder::new().timeout(self.timeout).build();
@@ -109,7 +142,10 @@ impl Forecast for OpenMeteo {
             .call()
             .map_err(|e| format!("http: {e}"))?;
         let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
-        parse(&body, now)
+        let mut w = parse(&body, now)?;
+        // The sea temperature is optional: a Marine API failure must not fail the refresh.
+        w.now.sea_temp = self.fetch_sea(&agent);
+        Ok(w)
     }
 }
 
@@ -161,6 +197,7 @@ pub fn parse(body: &str, fetched_at: i64) -> Result<Weather, String> {
         } else {
             Some(rain.iter().sum())
         },
+        sea_temp: None,
     };
 
     let (hws, hwd, hwg) = (
@@ -325,6 +362,9 @@ mod tests {
     fn client(base_url: String) -> OpenMeteo {
         OpenMeteo {
             base_url,
+            marine_url: "http://127.0.0.1:9".into(),
+            sea_lat: 47.7,
+            sea_lon: -3.35,
             lat: 47.7,
             lon: -3.3,
             timezone: "Europe/Paris".into(),
@@ -372,6 +412,23 @@ mod tests {
         assert_eq!(load_cache(&cache).unwrap(), w);
         assert_eq!(w.fetched_at, 99);
         std::fs::remove_file(cache).unwrap();
+    }
+
+    #[test]
+    fn sea_temperature() {
+        let ok = r#"{"current":{"time":1,"sea_surface_temperature":12.4}}"#;
+        assert_eq!(parse_sea(ok), Some(12.4));
+        assert_eq!(
+            parse_sea(r#"{"current":{"sea_surface_temperature":null}}"#),
+            None
+        );
+        assert_eq!(parse_sea("{}"), None);
+        assert_eq!(parse_sea("<html>"), None);
+        let u = client("x".into()).marine_url();
+        assert!(
+            u.contains("/v1/marine?latitude=47.7&longitude=-3.35&current=sea_surface_temperature"),
+            "{u}"
+        );
     }
 
     #[test]

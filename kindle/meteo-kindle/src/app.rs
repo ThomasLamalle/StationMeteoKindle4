@@ -84,6 +84,9 @@ impl App {
         }
         let om = OpenMeteo {
             base_url: self.cfg.forecast_url.clone(),
+            marine_url: self.cfg.marine_url.clone(),
+            sea_lat: self.cfg.sea_lat,
+            sea_lon: self.cfg.sea_lon,
             lat: self.cfg.lat,
             lon: self.cfg.lon,
             timezone: self.cfg.timezone.clone(),

@@ -11,3 +11,7 @@ quiet_start = 23               # no automatic refresh from this hour...
 quiet_end = 6                  # ...until this hour
 idle_timeout_s = 60            # after a button press, back to sleep after this many seconds
 usable_height = 500            # the screen is readable down to this pixel row
+
+# Sea temperature (Open-Meteo Marine API). Pick a point in open water: estuary points return nothing.
+sea_lat = 47.703               # off the Grande Plage, Port-Louis
+sea_lon = -3.355

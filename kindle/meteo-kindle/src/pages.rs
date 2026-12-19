@@ -54,11 +54,6 @@ fn mm_short(x: f32) -> String {
     }
 }
 
-pub fn compass(deg: f32) -> &'static str {
-    ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-        [((deg.rem_euclid(360.0) + 22.5) / 45.0) as usize % 8]
-}
-
 /// WMO weather code in a few words.
 pub fn describe(code: Option<u8>) -> &'static str {
     match code {
@@ -179,6 +174,79 @@ fn arrow(c: &mut Canvas, cx: f32, cy: f32, len: f32, from: f32, v: u8, t: f32) {
     );
 }
 
+/// Wind symbol: a plain ring with N E S W around it, crossed by an arrow pointing where the
+/// wind blows to (it comes `from` degrees).
+fn wind_rose(c: &mut Canvas, f: &Fonts, cx: f32, cy: f32, r: f32, from: Option<f32>) {
+    c.ring(cx, cy, r, 2.0, LIGHT);
+    let lr = r + 11.0;
+    c.text(&f.b, 16.0, cx, cy - lr + 6.0, "N", 0, Align::Center);
+    c.text(&f.sb, 14.0, cx, cy + lr + 5.0, "S", GREY, Align::Center);
+    c.text(&f.sb, 14.0, cx + lr, cy + 5.0, "E", GREY, Align::Center);
+    c.text(&f.sb, 14.0, cx - lr, cy + 5.0, "W", GREY, Align::Center);
+    match from {
+        Some(d) => {
+            let a = (d + 180.0).to_radians();
+            let (dx, dy) = (a.sin(), -a.cos());
+            let (px, py) = (-dy, dx);
+            let tip = (cx + dx * (r - 2.0), cy + dy * (r - 2.0));
+            let base = (tip.0 - dx * 22.0, tip.1 - dy * 22.0);
+            c.line(
+                cx - dx * (r - 6.0),
+                cy - dy * (r - 6.0),
+                base.0,
+                base.1,
+                6.0,
+                0,
+            );
+            c.fill_poly(
+                &[
+                    tip,
+                    (base.0 + px * 13.0, base.1 + py * 13.0),
+                    (base.0 - px * 13.0, base.1 - py * 13.0),
+                ],
+                0,
+            );
+        }
+        None => c.fill_circle(cx, cy, 3.0, 0),
+    }
+}
+
+/// Up (max) or down (min) triangle, `s` px wide, its base on `y` (up) or its top on `y` (down).
+fn tri(c: &mut Canvas, x: f32, y: f32, s: f32, up: bool, v: u8) {
+    let h = s * 0.8;
+    let pts = if up {
+        [(x, y), (x + s, y), (x + s / 2.0, y - h)]
+    } else {
+        [(x, y - h), (x + s, y - h), (x + s / 2.0, y)]
+    };
+    c.fill_poly(&pts, v);
+}
+
+/// Sea temperature: a thermometer standing in a wave, in a box `w` px wide from (x, y).
+fn sea_icon(c: &mut Canvas, x: f32, y: f32, w: f32, v: u8) {
+    let tx = x + w / 2.0;
+    c.ring(tx, y + 24.0, 6.0, 2.5, v);
+    c.fill_circle(tx, y + 24.0, 3.0, v);
+    c.line(tx - 3.5, y + 2.0, tx - 3.5, y + 19.0, 2.5, v);
+    c.line(tx + 3.5, y + 2.0, tx + 3.5, y + 19.0, 2.5, v);
+    c.ring(tx, y + 2.0, 3.5, 2.5, v);
+    c.fill_rect(tx - 2.0, y + 2.0, 4.0, 4.0, 255);
+    c.line(tx, y + 10.0, tx, y + 20.0, 2.5, v);
+    let steps = 24;
+    let mut prev = None;
+    for i in 0..=steps {
+        let u = i as f32 / steps as f32;
+        let (px, py) = (
+            x + u * w,
+            y + 36.0 - 3.0 * (u * 2.0 * std::f32::consts::TAU).sin(),
+        );
+        if let Some((qx, qy)) = prev {
+            c.line(qx, qy, px, py, 2.5, v);
+        }
+        prev = Some((px, py));
+    }
+}
+
 /// A temperature label: black pill (or outlined) centred on (cx, cy).
 /// Skipped when it would overlap one in `placed`.
 fn bubble(
@@ -294,94 +362,95 @@ fn no_data(c: &mut Canvas, f: &Fonts, what: &str) {
 
 fn now_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
     let n = &w.now;
+    let today = w.day_of(st.now).or(w.daily.first());
     // Black on white only: some pixels of this screen stay white and show through black areas.
     c.fill_rect(282.0, 16.0, 3.0, 468.0, 0);
     c.text(&f.b, 22.0, 22.0, 40.0, &st.place, 0, Align::Left);
-    icons::draw(c, n.code, n.is_day, 140.0, 140.0, 120.0, 0, 255);
+    icons::draw(c, n.code, n.is_day, 140.0, 130.0, 110.0, 0, 255);
     let t = deg(n.temp);
-    let size = (140.0 * 250.0 / Canvas::text_width(&f.k, 140.0, &t)).min(140.0);
-    c.text(&f.k, size, 140.0, 345.0, &t, 0, Align::Center);
+    let size = (130.0 * 250.0 / Canvas::text_width(&f.k, 130.0, &t)).min(130.0);
+    c.text(&f.k, size, 140.0, 318.0, &t, 0, Align::Center);
     c.text(
         &f.sb,
         28.0,
         140.0,
-        400.0,
+        366.0,
         describe(n.code),
         0,
         Align::Center,
     );
     c.text(
         &f.m,
-        24.0,
+        22.0,
         140.0,
-        436.0,
+        398.0,
         &format!("feels like {}", deg(n.feels_like)),
         GREY,
         Align::Center,
     );
+
+    // Today's min and max, under the current temperature
+    c.fill_rect(40.0, 424.0, 200.0, 1.0, LIGHT);
+    let (lo, hi) = (
+        deg(today.and_then(|d| d.tmin)),
+        deg(today.and_then(|d| d.tmax)),
+    );
+    // Each value centred in its half, a triangle before it: down for the min, up for the max.
+    for (cx, s, up) in [(80.0, &lo, false), (200.0, &hi, true)] {
+        let gw = 16.0 + 8.0 + Canvas::text_width(&f.xb, 36.0, s);
+        let x0 = cx - gw / 2.0;
+        tri(c, x0, 462.0, 16.0, up, 0);
+        c.text(&f.xb, 36.0, x0 + 24.0, 468.0, s, 0, Align::Left);
+    }
     status_line(c, f, w, st, 0, 300.0);
 
     let x = 304.0;
-    // Wind
+    // Wind: direction symbol, then the speed with the gusts below it, in grey
+    wind_rose(c, f, x + 50.0, 112.0, 36.0, n.wind_dir);
+    let sx = x + 116.0;
     match n.wind_kmh {
         Some(s) => {
-            if let Some(d) = n.wind_dir {
-                arrow(c, x + 20.0, 88.0, 42.0, d, 0, 5.0);
-            }
-            let sw = c.text(&f.xb, 44.0, x + 50.0, 105.0, &int(s), 0, Align::Left);
-            c.text(&f.sb, 22.0, x + 56.0 + sw, 105.0, "km/h", 0, Align::Left);
+            let sw = c.text(&f.xb, 48.0, sx, 112.0, &int(s), 0, Align::Left);
+            c.text(&f.sb, 18.0, sx + sw + 6.0, 112.0, "km/h", 0, Align::Left);
         }
-        None => drop(c.text(&f.xb, 44.0, x, 105.0, DASH, 0, Align::Left)),
-    }
-    let mut wl = String::from("wind");
-    if let Some(d) = n.wind_dir {
-        wl += &format!(" from {}", compass(d));
+        None => drop(c.text(&f.xb, 48.0, sx, 112.0, DASH, 0, Align::Left)),
     }
     if let Some(g) = n.gusts {
-        wl += &format!(", gusts {}", int(g));
+        let gw = c.text(&f.xb, 30.0, sx, 152.0, &int(g), GREY, Align::Left);
+        c.text(&f.sb, 18.0, sx + gw + 6.0, 152.0, "km/h", GREY, Align::Left);
     }
-    c.text(&f.m, 20.0, x, 134.0, &wl, 0, Align::Left);
 
-    // Today's min and max
-    let today = w.day_of(st.now).or(w.daily.first());
-    let lo = c.text(
+    // Sea temperature
+    c.fill_rect(x, 192.0, 282.0, 1.0, LIGHT);
+    sea_icon(c, x + 4.0, 200.0, 36.0, 0);
+    let sw = c.text(
         &f.xb,
-        40.0,
-        x,
-        190.0,
-        &deg(today.and_then(|d| d.tmin)),
+        34.0,
+        x + 56.0,
+        236.0,
+        &deg(n.sea_temp),
         0,
         Align::Left,
     );
-    c.text(&f.m, 20.0, x, 214.0, "min", GREY, Align::Left);
-    let hx = x + lo.max(60.0) + 36.0;
-    c.text(
-        &f.xb,
-        40.0,
-        hx,
-        190.0,
-        &deg(today.and_then(|d| d.tmax)),
-        0,
-        Align::Left,
-    );
-    c.text(&f.m, 20.0, hx, 214.0, "max today", GREY, Align::Left);
+    c.text(&f.m, 20.0, x + 66.0 + sw, 236.0, "sea", GREY, Align::Left);
+    c.fill_rect(x, 254.0, 282.0, 1.0, LIGHT);
 
     // Rain, next 12 hours
-    c.text(&f.b, 20.0, x, 254.0, "Rain, next 12 hours", 0, Align::Left);
+    c.text(&f.b, 20.0, x, 282.0, "Rain, next 12 hours", 0, Align::Left);
     let start = st.now - st.now.rem_euclid(3600);
     let next: Vec<&Hour> = w.hourly.iter().filter(|h| h.ts > start).take(12).collect();
     if next.is_empty() {
-        c.text(&f.xb, 28.0, x, 330.0, DASH, GREY, Align::Left);
+        c.text(&f.xb, 28.0, x, 350.0, DASH, GREY, Align::Left);
     } else {
         let vals: Vec<f32> = next.iter().map(|h| h.precip_mm.unwrap_or(0.0)).collect();
-        let (x1, base) = (530.0, 370.0);
+        let (x1, base) = (530.0, 384.0);
         rain_bars(
             c,
             f,
             x,
             x1,
             base,
-            92.0,
+            78.0,
             &vals,
             3.0,
             &[1.0, 2.0, 3.0],
@@ -395,9 +464,9 @@ fn now_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
                 let l = local(h.ts - 3600, w.utc_offset);
                 c.text(
                     &f.sb,
-                    20.0,
+                    18.0,
                     x + i as f32 * bw,
-                    398.0,
+                    408.0,
                     &format!("{}h", l.hour),
                     0,
                     Align::Left,
@@ -409,24 +478,24 @@ fn now_page(c: &mut Canvas, w: &Weather, st: &Status, f: &Fonts) {
     // Bottom facts
     c.text(
         &f.xb,
-        32.0,
+        30.0,
         x,
-        446.0,
+        452.0,
         &mm(today.and_then(|d| d.precip_mm)),
         0,
         Align::Left,
     );
-    c.text(&f.m, 20.0, x, 472.0, "rain today", GREY, Align::Left);
+    c.text(&f.m, 18.0, x, 476.0, "rain today", GREY, Align::Left);
     c.text(
         &f.xb,
-        32.0,
+        30.0,
         x + 150.0,
-        446.0,
+        452.0,
         &n.humidity.map_or(DASH.into(), |h| format!("{}%", int(h))),
         0,
         Align::Left,
     );
-    c.text(&f.m, 20.0, x + 150.0, 472.0, "humidity", GREY, Align::Left);
+    c.text(&f.m, 18.0, x + 150.0, 476.0, "humidity", GREY, Align::Left);
 }
 
 // ---- Pages 2 and 3: meteograms ----
@@ -756,10 +825,6 @@ mod tests {
         assert_eq!(
             (mm(Some(0.01)), mm(Some(2.345)), mm(Some(12.7))),
             ("0 mm".into(), "2.3 mm".into(), "13 mm".into())
-        );
-        assert_eq!(
-            (compass(0.0), compass(210.0), compass(350.0), compass(-90.0)),
-            ("N", "SW", "N", "W")
         );
         assert_eq!((describe(Some(61)), describe(None)), ("Rain", ""));
     }

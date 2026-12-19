@@ -1,7 +1,7 @@
 # meteo-kindle on the Kindle: install and test
 
 ## Install
-1. Build: `INTERVAL=300 KINDLETOOL=… kindle/pkg/build.sh` (5-minute refresh for testing; leave out INTERVAL for hourly).
+1. Build: `INTERVAL=300 KINDLETOOL=~/.local/bin/kindletool kindle/pkg/build.sh` (5-minute refresh for testing; leave out INTERVAL for hourly).
 2. Copy `target/kpkg/meteo/Update_meteo_install_k4.bin` to the root of the Kindle's USB drive, eject.
 3. Home → Menu → Settings → Menu → Update Your Kindle → OK. The Kindle installs and restarts.
 4. About 1 minute after the restart, the normal Kindle screen disappears and the weather appears.

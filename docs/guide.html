@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kindle weather station: how to use it</title>
+<style>
+:root{--paper:#efefec;--ink:#151515;--soft:#555;--rule:#bdbdb8;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Adwaita Sans","Inter",system-ui,sans-serif;font-size:17px;line-height:1.55}
+main{max-width:1080px;margin:0 auto;padding:48px 28px 96px}
+h1{font-size:46px;font-weight:800;letter-spacing:-1px;margin:0 0 6px;line-height:1.1}
+.sub{color:var(--soft);font-size:19px;margin:0 0 40px;max-width:62ch}
+h2{font-size:26px;font-weight:800;margin:56px 0 14px;padding-top:18px;border-top:3px solid var(--ink)}
+h3{font-size:19px;font-weight:700;margin:26px 0 8px}
+p,li{max-width:70ch}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:0}
+.glance div{background:var(--card);padding:18px 20px;border-radius:10px}
+.glance b{display:block;font-size:30px;font-weight:800;line-height:1.15}
+.glance span{color:var(--soft);font-size:15px}
+.buttons{display:grid;grid-template-columns:330px 1fr;gap:36px;align-items:start}
+.buttons svg{width:100%;height:auto;font-family:inherit}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:10px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:11px 16px;border-bottom:1px solid #e3e3e0}
+th{font-size:14px;color:var(--soft);font-weight:600;background:#f7f7f5}
+td:first-child{font-weight:700;white-space:nowrap;width:1%}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:20px;border:2px solid var(--ink);margin-left:6px}
+.timeline{display:flex;height:46px;border-radius:8px;overflow:hidden;margin:14px 0 6px;background:var(--card)}
+.timeline div{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.quiet{background:#cfcfcb;color:#333}.active{background:var(--card);border-left:1px solid var(--rule)}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);max-width:100%}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+figure{margin:0}
+.screen{aspect-ratio:600/500;overflow:hidden;background:#fff;border:10px solid #5a5a5a;border-radius:10px}
+.screen img{display:block;width:100%}
+figcaption{font-size:15px;margin-top:6px;color:var(--soft)}
+code{font-family:inherit;font-weight:700;background:#e2e2de;padding:1px 6px;border-radius:4px}
+.note{background:var(--card);border-left:5px solid var(--ink);padding:14px 18px;border-radius:0 10px 10px 0;max-width:72ch}
+@media (max-width:820px){.glance,.shots{grid-template-columns:1fr}.buttons{grid-template-columns:1fr}.buttons svg{max-width:330px}h1{font-size:36px}}
+</style></head><body><main>
+<h1>Kindle weather station</h1>
+<p class="sub">How to use the old Kindle 4 that shows the weather for Locmiquélic: what each button does, when the screen updates and how to read the three pages.</p>
+
+<div class="glance">
+<div><b>Every hour</b><span>new forecast from Open-Meteo, by itself</span></div>
+<div><b>23:00 – 06:00</b><span>no automatic updates at night, to save the battery</span></div>
+<div><b>Power</b><span>wakes it up. The other buttons work for 60 seconds</span></div>
+</div>
+
+<h2>Buttons</h2>
+<div class="buttons">
+<svg viewBox="0 0 420 600" role="img" aria-labelledby="kt">
+<title id="kt">Kindle 4 seen from the front, with its buttons</title>
+<rect x="60" y="20" width="300" height="500" rx="26" fill="#d6d6d6" stroke="#222" stroke-width="3"/>
+<rect x="90" y="60" width="240" height="320" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="90" y="60" width="240" height="200" fill="#f4f4f4"/>
+<text x="210" y="165" text-anchor="middle" font-size="15" fill="#444">weather</text>
+<text x="210" y="320" text-anchor="middle" font-size="13" fill="#777">(lower part unused)</text>
+<rect x="64" y="150" width="14" height="34" rx="4" fill="#222"/><rect x="64" y="196" width="14" height="90" rx="5" fill="#222"/>
+<rect x="342" y="150" width="14" height="34" rx="4" fill="#222"/><rect x="342" y="196" width="14" height="90" rx="5" fill="#222"/>
+<rect x="104" y="414" width="30" height="16" rx="4" fill="#222"/>
+<rect x="146" y="414" width="30" height="16" rx="4" fill="#222"/>
+<circle cx="210" cy="440" r="28" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="210" cy="440" r="11" fill="#222"/>
+<rect x="244" y="414" width="30" height="16" rx="4" fill="#222"/>
+<rect x="286" y="414" width="30" height="16" rx="4" fill="#222"/>
+<rect x="190" y="518" width="40" height="8" rx="3" fill="#222"/>
+<g font-size="14" fill="#111">
+<text x="58" y="146" text-anchor="end">previous</text><text x="58" y="246" text-anchor="end">next</text>
+<text x="362" y="146">previous</text><text x="362" y="246">next</text>
+<text x="119" y="404" text-anchor="middle">Back</text><text x="150" y="492" text-anchor="middle">Keyboard</text>
+<text x="210" y="404" text-anchor="middle">5-way</text>
+<text x="270" y="492" text-anchor="middle">Menu</text><text x="301" y="404" text-anchor="middle">Home</text>
+<text x="210" y="552" text-anchor="middle">Power (bottom edge)</text>
+</g></svg>
+<div>
+<h3>While the weather is showing</h3>
+<p>Between updates the Kindle sleeps and only the Power button can wake it. The power symbol with "to interact" at the top right means it is asleep.</p>
+<table>
+<tr><th>Button</th><th>What it does</th></tr>
+<tr><td>Power</td><td>Wakes it up and shows the first page. Nothing is downloaded, so this is instant. The other buttons then work.</td></tr>
+<tr><td>Page buttons</td><td>The long button on either side goes to the next page, the short one to the previous page. After the last page it goes back to the first. The 5-way pad's left and right do the same.</td></tr>
+<tr><td>Home</td><td>Updates the forecast now. "updating…" appears at the top right for about 10 seconds.</td></tr>
+<tr><td>Back</td><td>Back to sleep straight away.</td></tr>
+<tr><td>Keyboard</td><td>Leaves the weather and brings back the normal Kindle (books, settings, USB).</td></tr>
+<tr><td>Menu, 5-way centre</td><td>Nothing.</td></tr>
+<tr><td>No button for 60 s</td><td>Back to the first page, then sleep.</td></tr>
+</table>
+<h3>In the normal Kindle</h3>
+<table>
+<tr><th>Button</th><th>What it does</th></tr>
+<tr><td>Power</td><td>Back to the weather within about 10 seconds, with a fresh forecast. This also happens if you leave the normal Kindle alone until it goes to sleep (about 10 minutes).</td></tr>
+<tr><td>Keyboard, held 3 s</td><td>Also back to the weather.</td></tr>
+<tr><td>Restart</td><td>Home → Menu → Settings → Menu → Restart. The weather starts about 1 minute after the restart.</td></tr>
+</table>
+<p>The weather never comes back while the Kindle is plugged in as a USB drive, so copying files is safe.</p>
+</div>
+</div>
+
+<h2>When the screen updates</h2>
+<p>About every hour, the Kindle wakes up on its own. It turns Wi-Fi on, downloads the forecast, turns Wi-Fi off, draws the first page, and goes back to sleep. The whole update takes about 10 seconds.</p>
+<div class="timeline" aria-label="One day: no updates from 23:00 to 06:00, hourly updates from 06:00 to 23:00">
+<div class="quiet" style="flex:6">quiet, 0:00–6:00</div>
+<div class="active" style="flex:17">every hour, 6:00–23:00</div>
+<div class="quiet" style="flex:1"></div>
+</div>
+<div class="scale"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+<ul>
+<li>The hours count from the last update: if it updated at 10:15, the next update is at about 11:15.</li>
+<li>From 23:00 to 06:00 it does not update by itself. The first update of the day is at 06:00. Home still updates at any time.</li>
+<li>Waking it with Power does not download anything: it shows the last forecast, with the current time and battery.</li>
+<li>Back on the weather after the normal Kindle, it always updates first.</li>
+</ul>
+
+<h2>The three pages</h2>
+<div class="shots">
+<figure><div class="screen"><img src="../kindle/meteo-kindle/tests/golden/1-now.png" alt="Now page"></div><figcaption>1. Now</figcaption></figure>
+<figure><div class="screen"><img src="../kindle/meteo-kindle/tests/golden/2-next24h.png" alt="Next 24 hours page"></div><figcaption>2. Next 24 hours</figcaption></figure>
+<figure><div class="screen"><img src="../kindle/meteo-kindle/tests/golden/3-days.png" alt="Next 5 days page"></div><figcaption>3. Next 5 days</figcaption></figure>
+</div>
+<h3>1. Now</h3>
+<p>On the left: the weather, the temperature and how cold it feels. On the right: the wind, today's lowest and highest temperatures, the rain expected in each of the next 12 hours, today's total rain and the humidity.</p>
+<h3>2. Next 24 hours</h3>
+<ul>
+<li><b>Curve:</b> the temperature, with a few values written in black bubbles.</li>
+<li><b>Bars:</b> the rain in each hour, in millimetres. The dotted lines mark 1, 2 and 3 mm. Darker bars mean heavier rain, and the highest bars have their value written on top.</li>
+<li><b>Arrows:</b> where the wind is blowing to, every 3 hours. Below each arrow are the wind speed and the gusts in km/h. Gusts of 70 km/h or more are in a black badge.</li>
+</ul>
+<h3>3. Next 5 days</h3>
+<p>The same chart covering 5 days, from tomorrow. Each day shows its highest temperature in a black bubble and its lowest in a white one. Each rain bar covers 6 hours (dotted lines at 2, 4 and 6 mm), and there is one wind arrow every 12 hours.</p>
+
+<h2>Top right of the screen</h2>
+<table>
+<tr><th>You see</th><th>It means</th></tr>
+<tr><td>22:05 &nbsp; 96% &nbsp; 1/3</td><td>When the page was drawn, the battery level, and which page this is.</td></tr>
+<tr><td>⏻ to interact</td><td>The Kindle is asleep: press Power before using the other buttons.</td></tr>
+<tr><td><span class="tag">offline since 17:05</span></td><td>The last update failed (no Wi-Fi or no internet). The pages show the last forecast it managed to get. It tries again at the next update, or press Home.</td></tr>
+<tr><td>updating…</td><td>Downloading the forecast now.</td></tr>
+</table>
+
+<h2>Charging and copying files</h2>
+<ul>
+<li><b>Charging:</b> plug it into any USB charger. The battery % is shown at the top of every page.</li>
+<li><b>Connecting to the PC:</b> press Keyboard first, so that the normal Kindle can show up as a USB drive. Then press Power, or restart, to get the weather back.</li>
+<li>On the USB drive, the <code>meteo</code> folder holds:
+<ul>
+<li><code>log.csv</code>: time, temperature, humidity and battery at each update;</li>
+<li><code>meteo-log.txt</code>: what the program did, useful when something goes wrong;</li>
+<li><code>config.toml</code>: the settings.</li>
+</ul></li>
+</ul>
+
+<h2>Settings</h2>
+<p>To change a setting, edit <code>meteo/config.toml</code> from the PC, then restart the Kindle. Installing the update package again resets this file and keeps a copy of the old one as <code>config.toml.bak</code>.</p>
+<table>
+<tr><th>Setting</th><th>What it changes</th></tr>
+<tr><td>interval_s = 3600</td><td>Seconds between updates (3600 = 1 hour).</td></tr>
+<tr><td>quiet_start = 23<br>quiet_end = 6</td><td>No automatic updates between these hours.</td></tr>
+<tr><td>idle_timeout_s = 60</td><td>How long the buttons stay active after the last press.</td></tr>
+<tr><td>place, lat, lon</td><td>The name shown on the first page and the location of the forecast.</td></tr>
+<tr><td>usable_height = 500</td><td>How far down the screen is readable. Nothing is drawn below this line.</td></tr>
+</table>
+
+<h2>If something goes wrong</h2>
+<ul>
+<li><b>The screen doesn't change:</b> it may be in quiet hours, or asleep. Press Power, then Home to update.</li>
+<li><b>Always "offline":</b> check that the Wi-Fi is on. The Wi-Fi name and password are inside the update package; changing them means building a new package on the PC.</li>
+<li><b>Get the normal Kindle back for good:</b> install <code>Update_meteo_uninstall_k4.bin</code> the same way as an update. Or create an empty file named <code>DISABLE</code> in the <code>meteo</code> folder, then restart.</li>
+</ul>
+<p class="note">Installing an update: copy the <code>Update_….bin</code> file to the top level of the Kindle's USB drive, eject it, then Home → Menu → Settings → Menu → Update Your Kindle → OK.</p>
+</main></body></html>
